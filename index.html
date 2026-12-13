@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKAUT & NiT PrepHub | Made by Vivek Kumar Barnwal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- MAKAUT & COLLEGE EMBLEMS ---
+    const MakautCrest = ({ className = "w-7 h-7" }) => (
+      <svg viewBox="0 0 64 64" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 4L56 14V30C56 45.5 45.8 56.8 32 60C18.2 56.8 8 45.5 8 30V14L32 4Z" fill="#1E3A8A" stroke="#F59E0B" strokeWidth="3"/>
+        <circle cx="32" cy="30" r="14" stroke="#93C5FD" strokeWidth="2" strokeDasharray="3 2"/>
+        <path d="M22 33L32 23L42 33M26 33V41H38V33" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="32" cy="17" r="2.5" fill="#FBBF24"/>
+      </svg>
+    );
+
+    const CollegeCrest = ({ type, className = "w-9 h-9" }) => {
+      const palettes = {
+        nit: { bg: "#0F172A", ring: "#38BDF8", accent: "#F59E0B", label: "NiT" },
+        jisce: { bg: "#1E1B4B", ring: "#A78BFA", accent: "#34D399", label: "JIS" },
+        gnit: { bg: "#064E3B", ring: "#6EE7B7", accent: "#FBBF24", label: "GNIT" },
+        hitk: { bg: "#7C2D12", ring: "#FDBA74", accent: "#FEF08A", label: "HITK" },
+        tmsl: { bg: "#1E3A8A", ring: "#60A5FA", accent: "#F43F5E", label: "TMSL" },
+        iem: { bg: "#312E81", ring: "#818CF8", accent: "#F59E0B", label: "IEM" },
+        aot: { bg: "#134E4A", ring: "#2DD4BF", accent: "#FBBF24", label: "AOT" },
+        all: { bg: "#1D4ED8", ring: "#93C5FD", accent: "#FBBF24", label: "ALL" }
+      };
+      const p = palettes[type] || palettes.all;
+      return (
+        <svg viewBox="0 0 64 64" className={className} fill="none">
+          <rect x="4" y="4" width="56" height="56" rx="16" fill={p.bg} stroke={p.ring} strokeWidth="2.5"/>
+          <path d="M32 12L48 20L32 28L16 20L32 12Z" fill={p.accent}/>
+          <text x="32" y="46" textAnchor="middle" fill="#FFFFFF" fontSize="13" fontWeight="800" fontFamily="sans-serif">{p.label}</text>
+        </svg>
+      );
+    };
+
+    // --- COLLEGES ---
+    const COLLEGES = [
+      {
+        id: "nit",
+        name: "Narula Institute of Technology (NiT)",
+        short: "Narula (NiT)",
+        location: "Agarpara, Kolkata",
+        tag: "Autonomous R23 • MAKAUT Affiliated",
+        examNote: "NiT Autonomous R23 Curriculum • Includes Dedicated CSE (Data Science) & CA1–CA4 / End-Sem Pattern"
+      },
+      { id: "jisce", name: "JIS College of Engineering (JISCE)", short: "JIS College (JISCE)", location: "Kalyani, Nadia", tag: "Autonomous • MAKAUT Affiliated", examNote: "Aligned with JISCE Autonomous & MAKAUT Core" },
+      { id: "gnit", name: "Guru Nanak Institute of Technology (GNIT)", short: "GNIT Kolkata", location: "Sodepur, Kolkata", tag: "Autonomous • MAKAUT Affiliated", examNote: "GNIT Internal CA & Semester Exam Focus" },
+      { id: "hitk", name: "Heritage Institute of Technology (HITK)", short: "Heritage (HITK)", location: "Anandapur, Kolkata", tag: "Autonomous • MAKAUT Affiliated", examNote: "Heritage Autonomous & University Question Bank" },
+      { id: "tmsl", name: "Techno Main Salt Lake (TMSL)", short: "Techno Main (TMSL)", location: "Salt Lake Sector V", tag: "MAKAUT Central Syllabus", examNote: "Direct MAKAUT Central CA1–CA4 & Sem Papers" },
+      { id: "iem", name: "Institute of Engineering & Management (IEM)", short: "IEM Kolkata", location: "Salt Lake Sector V", tag: "Autonomous • MAKAUT", examNote: "IEM & MAKAUT Combined Prep Modules" },
+      { id: "aot", name: "Academy of Technology (AOT)", short: "AOT Adisaptagram", location: "Hooghly", tag: "MAKAUT Central Syllabus", examNote: "Direct MAKAUT Central Syllabus & PYQs" },
+      { id: "all", name: "MAKAUT Central (All Affiliated Colleges)", short: "All MAKAUT", location: "West Bengal", tag: "Official University Syllabus", examNote: "Standard MAKAUT R23/R18 University Pattern" }
+    ];
+
+    // --- BRANCHES (CSE Data Science highlighted) ---
+    const BRANCHES = [
+      { id: "DS", name: "CSE (Data Science)", code: "CSE (Data Science)", color: "from-emerald-600 to-teal-600", badge: "Full NiT + MAKAUT Syllabus" },
+      { id: "CSE", name: "Computer Science & Engineering", code: "CSE Core", color: "from-blue-600 to-indigo-600", badge: "Full Syllabus" },
+      { id: "AIML", name: "CSE (AI & Machine Learning)", code: "CSE (AI & ML)", color: "from-violet-600 to-purple-600", badge: "R23 Ready" },
+      { id: "IT", name: "Information Technology", code: "IT", color: "from-cyan-600 to-blue-600", badge: "R23 Ready" },
+      { id: "ECE", name: "Electronics & Communication", code: "ECE", color: "from-amber-600 to-orange-600", badge: "Core" },
+      { id: "EE", name: "Electrical Engineering", code: "EE", color: "from-yellow-600 to-amber-600", badge: "Core" },
+      { id: "ME", name: "Mechanical Engineering", code: "ME", color: "from-rose-600 to-red-600", badge: "Core" },
+      { id: "CE", name: "Civil Engineering", code: "CE", color: "from-stone-600 to-slate-700", badge: "Core" }
+    ];
+
+    // --- BASE SUBJECT CATALOG (SEM 1 TO 8) ---
+    const SUBJECT_CATALOG = {
+      1: [
+        {
+          code: "BS-PH101", name: "Engineering Physics", credits: 4,
+          modules: [
+            { title: "Module 1: Mechanics & Oscillations", topics: ["Simple Harmonic Motion & Damped Oscillations", "Forced Oscillations & Resonance", "Moment of Inertia & Rotational Dynamics"] },
+            { title: "Module 2: Optics & Lasers", topics: ["Interference: Young's Double Slit & Newton's Rings", "Fraunhofer Diffraction & Grating", "Einstein Coefficients, Ruby & He-Ne Laser"] },
+            { title: "Module 3: Quantum Mechanics", topics: ["de Broglie Hypothesis & Uncertainty Principle", "Schrödinger Time-Independent Wave Equation", "Particle in a 1D Infinite Potential Box"] },
+            { title: "Module 4: Solid State Physics", topics: ["Crystal Lattice, Miller Indices & Bragg's Law", "Kronig-Penney Model & Energy Bands", "Intrinsic & Extrinsic Semiconductors, Hall Effect"] }
+          ],
+          notes: [
+            { module: "Module 2: Optics", content: "In Newton's Rings (reflected light), dark rings occur when 2μt cos r = nλ. Radius of nth dark ring: r_n = √(nλR).", formula: "r_n = √(n · λ · R)  |  Bragg's Law: 2d sinθ = nλ" },
+            { module: "Module 3: Quantum", content: "Energy eigenvalues for a particle of mass m confined in a 1D box of length L: E_n = (n²h²) / (8mL²).", formula: "E_n = n²h² / (8mL²)  |  Δx · Δp ≥ ħ / 2" }
+          ],
+          mcqs: [
+            { mod: 1, q: "In Newton's rings experiment, the diameter of dark rings is proportional to:", opts: ["Square root of natural numbers", "Natural numbers", "Square of natural numbers", "Cube root of natural numbers"], ans: 0, exp: "D_n = 2√(nλR), so D_n ∝ √n." },
+            { mod: 2, q: "Population inversion is essential for:", opts: ["Spontaneous emission", "Stimulated emission (Laser)", "Diffraction", "Polarization"], ans: 1, exp: "Lasers require more atoms in the excited state than the ground state." },
+            { mod: 3, q: "Zero-point energy of a particle in a 1D box of width L is:", opts: ["0", "h² / 8mL²", "h² / 2mL²", "4h² / 8mL²"], ans: 1, exp: "For n=1 (ground state), E_1 = h² / 8mL²." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define quality factor (Q) of a damped oscillator.", "State Heisenberg's uncertainty principle."], groupB: ["Derive the expression for the radius of nth dark ring in Newton's rings (5M)."], groupC: ["Solve Schrödinger's time-independent equation for a particle in a 1D infinite potential well and find normalized wave functions (15M)."] },
+            { year: "2023", groupA: ["What is population inversion?", "Write Bragg's diffraction condition."], groupB: ["Distinguish between spontaneous and stimulated emission using Einstein's A & B coefficients (5M)."], groupC: ["Explain Hall Effect and derive the expression for Hall coefficient R_H in p-type semiconductors (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["2d sinθ = nλ (Bragg's Law)", "E_n = n²h² / 8mL² (1D Box Energy)", "R_H = 1 / (n·e) (Hall Coefficient)", "N_2 / N_1 = exp(-(E_2 - E_1)/kT)"],
+            repeated: [
+              { q: "Derive Schrödinger's wave equation for a 1D box & find energy eigenvalues.", marks: "15M", freq: "Asked 5x" },
+              { q: "Explain He-Ne Laser construction & working with energy level diagram.", marks: "15M", freq: "Sure-Shot 15M" },
+              { q: "Derive Newton's rings dark/bright ring diameter formula.", marks: "5M", freq: "Asked 4x" }
+            ]
+          }
+        },
+        {
+          code: "BS-M101", name: "Mathematics - I (Calculus & Linear Algebra)", credits: 4,
+          modules: [
+            { title: "Module 1: Calculus (Integration & Applications)", topics: ["Evolutes and Involutes", "Beta and Gamma Functions", "Improper Integrals & Convergence"] },
+            { title: "Module 2: Differential Calculus", topics: ["Rolle's, Lagrange's & Cauchy's Mean Value Theorems", "Taylor's and Maclaurin's Series", "Indeterminate Forms & L'Hôpital's Rule"] },
+            { title: "Module 3: Matrices & Linear Algebra", topics: ["Rank of Matrix, Echelon & Normal Form", "System of Linear Equations (Consistency)", "Eigenvalues, Eigenvectors & Cayley-Hamilton Theorem"] },
+            { title: "Module 4: Vector Spaces", topics: ["Vector Spaces, Subspaces & Linear Independence", "Basis, Dimension & Rank-Nullity Theorem", "Inner Product Spaces & Gram-Schmidt Orthogonalization"] }
+          ],
+          notes: [
+            { module: "Module 1: Beta-Gamma", content: "Relation between Beta and Gamma functions: B(m, n) = Γ(m)Γ(n) / Γ(m + n). Also Γ(1/2) = √π.", formula: "B(m,n) = Γ(m)Γ(n) / Γ(m+n)  |  Γ(n+1) = n·Γ(n)" },
+            { module: "Module 3: Matrices", content: "Every square matrix satisfies its own characteristic equation |A - λI| = 0 (Cayley-Hamilton Theorem).", formula: "Sum of Eigenvalues = Trace(A)  |  Product = |A|" }
+          ],
+          mcqs: [
+            { mod: 1, q: "The value of Γ(1/2) is:", opts: ["π", "√π", "π/2", "1/2"], ans: 1, exp: "Standard Gamma integral identity gives Γ(1/2) = √π." },
+            { mod: 3, q: "If A is a 3×3 matrix with eigenvalues 2, 3, 5, what is |A|?", opts: ["10", "30", "15", "25"], ans: 1, exp: "Determinant equals the product of eigenvalues: 2 × 3 × 5 = 30." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Find Γ(5/2).", "Define Rank-Nullity Theorem."], groupB: ["Verify Rolle's Theorem for f(x) = x² - 4x + 3 on [1, 3] (5M)."], groupC: ["Verify Cayley-Hamilton theorem for matrix A and hence compute A⁻¹ (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["B(m,n) = Γ(m)Γ(n)/Γ(m+n)", "Γ(1/2) = √π", "Rank(T) + Nullity(T) = dim(V)", "f(x) = f(0) + x f'(0) + (x²/2!)f''(0) + ..."],
+            repeated: [
+              { q: "Verify Cayley-Hamilton Theorem and find A⁻¹ or A⁴.", marks: "15M", freq: "Sure-Shot Every Year" },
+              { q: "Prove B(m,n) = Γ(m)Γ(n)/Γ(m+n).", marks: "5M", freq: "Asked 6x" }
+            ]
+          }
+        },
+        {
+          code: "ES-EE101", name: "Basic Electrical Engineering", credits: 4,
+          modules: [
+            { title: "Module 1: DC Circuits", topics: ["Kirchhoff's Laws (KCL & KVL)", "Superposition, Thevenin's & Norton's Theorems", "Maximum Power Transfer Theorem"] },
+            { title: "Module 2: AC Circuits", topics: ["RMS & Average Values, Form Factor", "Series & Parallel RLC Circuits, Resonance", "3-Phase Star & Delta Connections"] },
+            { title: "Module 3: Transformers", topics: ["Single-Phase Transformer Construction & EMF Equation", "Equivalent Circuit, OC & SC Tests", "Voltage Regulation & Efficiency"] },
+            { title: "Module 4: Electrical Machines", topics: ["DC Motor & Generator Principles", "3-Phase Induction Motor Slip & Torque"] }
+          ],
+          notes: [
+            { module: "Module 1: DC Theorems", content: "Maximum power is transferred from source to load when R_L = R_th, and maximum power P_max = V_th² / (4 R_th).", formula: "P_max = V_th² / (4 · R_th)  |  EMF: E = 4.44 f N Φ_m" }
+          ],
+          mcqs: [
+            { mod: 1, q: "In Thevenin's theorem, R_th is found by:", opts: ["Shorting voltage sources & opening current sources", "Opening all sources", "Shorting all sources", "Keeping sources active"], ans: 0, exp: "Independent voltage sources are replaced by short circuits and current sources by open circuits." },
+            { mod: 2, q: "Form factor of a pure sinusoidal wave is:", opts: ["1.414", "1.11", "0.707", "0.637"], ans: 1, exp: "Form Factor = RMS / Average = 0.707 / 0.637 = 1.11." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Power Factor.", "Write the EMF equation of a single-phase transformer."], groupB: ["State and prove Maximum Power Transfer Theorem for DC circuits (5M)."], groupC: ["Derive the EMF equation of a transformer and explain Open Circuit & Short Circuit tests (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["E = 4.44 · f · N · Φ_m", "Slip s = (N_s - N_r) / N_s", "N_s = 120f / P", "P_3φ = √3 V_L I_L cosφ"],
+            repeated: [
+              { q: "Find current through a branch using Thevenin's / Superposition Theorem.", marks: "15M", freq: "Sure-Shot Numerical" },
+              { q: "Derive condition for maximum efficiency of a single-phase transformer.", marks: "5M", freq: "Asked 5x" }
+            ]
+          }
+        }
+      ],
+      2: [
+        {
+          code: "ES-CS201", name: "Programming for Problem Solving (C)", credits: 4,
+          modules: [
+            { title: "Module 1: Fundamentals & Operators", topics: ["Flowcharts, Algorithms & Number Systems", "Data Types, Storage Classes (auto, static, extern, register)", "Bitwise, Ternary & Precedence of Operators"] },
+            { title: "Module 2: Control Flow & Loops", topics: ["if-else, switch-case", "for, while, do-while, break & continue"] },
+            { title: "Module 3: Arrays, Strings & Functions", topics: ["1D & 2D Arrays, Matrix Multiplication", "String Functions (strlen, strcpy, strcmp)", "Call by Value vs Call by Reference, Recursion"] },
+            { title: "Module 4: Pointers, Structures & File Handling", topics: ["Pointer Arithmetic & Dynamic Memory (malloc, calloc, free)", "Structures, Unions & Self-Referential Structures", "File I/O (fopen, fprintf, fscanf, fseek)"] }
+          ],
+          notes: [
+            { module: "Module 4: Pointers & Memory", content: "malloc(n * sizeof(int)) allocates uninitialized memory block, whereas calloc(n, sizeof(int)) initializes all bytes to zero.", formula: "int *p = (int*) malloc(n * sizeof(int)); free(p);" }
+          ],
+          mcqs: [
+            { mod: 1, q: "Default initial value of a static variable in C is:", opts: ["Garbage", "0", "1", "-1"], ans: 1, exp: "Static and global variables are initialized to 0 by default." },
+            { mod: 4, q: "Which function initializes allocated memory to zero?", opts: ["malloc()", "calloc()", "realloc()", "free()"], ans: 1, exp: "calloc() clears/zero-initializes all allocated bytes." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Differentiate between structure and union.", "What is a dangling pointer?"], groupB: ["Write a recursive C function to print the Fibonacci series up to n terms (5M)."], groupC: ["Write a C program to multiply two N×N matrices using pointers and dynamic memory allocation (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["malloc(size) vs calloc(n, size)", "sizeof(union) = max member size", "Call by Reference: swap(&a, &b)", "FILE *fp = fopen(\"a.txt\", \"r\");"],
+            repeated: [
+              { q: "Write a C program for Matrix Multiplication / Transpose using functions.", marks: "15M", freq: "Asked 6x" },
+              { q: "Compare Call by Value vs Call by Reference with swap example.", marks: "5M", freq: "Sure-Shot 5M" }
+            ]
+          }
+        },
+        {
+          code: "BS-M201", name: "Mathematics - II (ODE & Multivariate Calculus)", credits: 4,
+          modules: [
+            { title: "Module 1: Multivariate Calculus", topics: ["Partial Derivatives & Euler's Theorem", "Jacobians & Maxima/Minima (Lagrange Multipliers)"] },
+            { title: "Module 2: First Order ODE", topics: ["Exact Differential Equations & Integrating Factors", "Linear & Bernoulli's Equations"] },
+            { title: "Module 3: Higher Order Linear ODE", topics: ["Complementary Function & Particular Integral", "Method of Variation of Parameters & Cauchy-Euler Equation"] },
+            { title: "Module 4: Graph Theory Basics", topics: ["Graphs, Paths, Eulerian & Hamiltonian Graphs", "Trees, Spanning Trees & Planar Graphs"] }
+          ],
+          notes: [
+            { module: "Module 1: Euler's Theorem", content: "If u(x,y) is homogeneous of degree n, then x(∂u/∂x) + y(∂u/∂y) = n·u.", formula: "x(∂u/∂x) + y(∂u/∂y) = n·u" }
+          ],
+          mcqs: [
+            { mod: 2, q: "Condition for M dx + N dy = 0 to be exact is:", opts: ["∂M/∂y = ∂N/∂x", "∂M/∂x = ∂N/∂y", "M + N = 0", "∂M/∂y = -∂N/∂x"], ans: 0, exp: "Exactness requires ∂M/∂y = ∂N/∂x." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["State Euler's theorem on homogeneous functions."], groupB: ["Solve (D² - 4D + 4)y = e^(2x) (5M)."], groupC: ["Solve by Method of Variation of Parameters: y'' + y = cosec x (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["∂M/∂y = ∂N/∂x (Exact ODE)", "x u_x + y u_y = n u", "J = ∂(u,v)/∂(x,y)"],
+            repeated: [
+              { q: "Solve 2nd order ODE using Method of Variation of Parameters.", marks: "15M", freq: "Asked 5x" }
+            ]
+          }
+        },
+        {
+          code: "BS-CH201", name: "Engineering Chemistry", credits: 4,
+          modules: [
+            { title: "Module 1: Atomic & Molecular Structure", topics: ["Schrödinger Equation for H-atom, Molecular Orbital Theory (MOT)", "Crystal Field Theory (CFT) & Band Theory of Solids"] },
+            { title: "Module 2: Spectroscopic Techniques", topics: ["UV-Visible, IR & NMR Spectroscopy Principles and Applications"] },
+            { title: "Module 3: Electrochemistry & Corrosion", topics: ["Nernst Equation, Fuel Cells & Li-Ion Batteries", "Wet & Dry Corrosion, Cathodic Protection"] },
+            { title: "Module 4: Organic Reactions & Polymers", topics: ["SN1, SN2, E1, E2 Mechanisms & Stereochemistry", "Biodegradable & Conducting Polymers"] }
+          ],
+          notes: [
+            { module: "Module 3: Electrochemistry", content: "Nernst Equation at 298K: E_cell = E°_cell - (0.0591 / n) log₁₀ Q.", formula: "E_cell = E°_cell - (0.0591/n) log Q  |  Beer-Lambert: A = ε·c·l" }
+          ],
+          mcqs: [
+            { mod: 1, q: "According to MOT, the bond order of O₂ molecule is:", opts: ["1", "2", "2.5", "3"], ans: 1, exp: "O₂ has 10 bonding and 6 antibonding electrons: (10-6)/2 = 2." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["State Beer-Lambert Law."], groupB: ["Draw the MO diagram of O₂ and explain its paramagnetic behavior (5M)."], groupC: ["Derive Nernst equation and explain electrochemical corrosion with prevention methods (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Bond Order = (N_b - N_a)/2", "E = E° - (0.0591/n) log Q", "A = εcl"],
+            repeated: [{ q: "Draw MO Diagram of O₂ / N₂ / CO and find bond order & magnetic nature.", marks: "5M", freq: "Sure-Shot 5M" }]
+          }
+        }
+      ],
+      3: [
+        {
+          code: "PCC-CS301", name: "Data Structures & Algorithms", credits: 4,
+          modules: [
+            { title: "Module 1: Complexity & Arrays", topics: ["Asymptotic Notations (Big-O, Ω, Θ)", "Row-Major & Column-Major Address Calculation", "Sparse Matrix Representation"] },
+            { title: "Module 2: Stacks & Queues", topics: ["Infix to Postfix Conversion & Evaluation", "Circular Queue, Deque & Priority Queue"] },
+            { title: "Module 3: Linked Lists", topics: ["Singly, Doubly & Circular Linked Lists", "Polynomial Addition using Linked Lists"] },
+            { title: "Module 4: Trees & Graphs", topics: ["BST Insertion/Deletion, AVL Tree Rotations (LL, RR, LR, RL)", "B-Trees & Heap Sort", "BFS, DFS, Kruskal's & Prim's MST"] },
+            { title: "Module 5: Sorting & Hashing", topics: ["Quick Sort, Merge Sort, Radix Sort", "Hashing Functions & Collision Resolution (Chaining, Linear Probing)"] }
+          ],
+          notes: [
+            { module: "Module 1: Array Address", content: "Row-Major Address of A[i][j] in M×N array: Base + w * [N*(i - L1) + (j - L2)].", formula: "Row-Major: B + w[N(i - L1) + (j - L2)]  |  QuickSort Avg: O(n log n)" },
+            { module: "Module 4: Trees", content: "Balance Factor in AVL Tree = Height(Left Subtree) - Height(Right Subtree) ∈ {-1, 0, +1}.", formula: "Max nodes in binary tree of height h = 2^(h+1) - 1" }
+          ],
+          mcqs: [
+            { mod: 2, q: "Which data structure is used for recursion & infix-to-postfix conversion?", opts: ["Queue", "Stack", "Graph", "Heap"], ans: 1, exp: "Stack (LIFO) handles function call frames and operator precedence." },
+            { mod: 4, q: "Worst-case time complexity of Quick Sort is:", opts: ["O(n log n)", "O(n²)", "O(n)", "O(log n)"], ans: 1, exp: "Occurs when the array is already sorted and pivot is an extreme element." },
+            { mod: 4, q: "Inorder traversal of a Binary Search Tree (BST) gives:", opts: ["Reverse sorted order", "Sorted ascending order", "Level order", "Random order"], ans: 1, exp: "Left -> Root -> Right visits BST keys in strictly non-decreasing order." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Balance Factor of an AVL tree.", "What is hashing collision?"], groupB: ["Convert the infix expression A + (B * C - (D / E ^ F) * G) * H into postfix using stack (5M)."], groupC: ["Construct an AVL tree by inserting: 50, 20, 60, 10, 8, 15, 32, 46, 11, 48. Show every rotation clearly (15M)."] },
+            { year: "2023", groupA: ["State the time complexity of Merge Sort."], groupB: ["Write an algorithm to delete a node from a Doubly Linked List (5M)."], groupC: ["Trace Quick Sort on [45, 12, 89, 34, 23, 90, 11] and derive its average & worst-case complexity (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Merge Sort: O(n log n) all cases", "AVL Balance Factor = H_L - H_R ∈ {-1,0,1}", "Circular Queue Full: (rear + 1) % N == front", "Load Factor α = n / m"],
+            repeated: [
+              { q: "Construct an AVL Tree for a given key sequence showing LL/RR/LR/RL rotations.", marks: "15M", freq: "Sure-Shot Every Year" },
+              { q: "Convert Infix to Postfix & evaluate Postfix using Stack.", marks: "5M", freq: "Asked 7x" },
+              { q: "Explain Collision Resolution techniques in Hashing (Linear/Quadratic Probing).", marks: "5M", freq: "Asked 5x" }
+            ]
+          }
+        },
+        {
+          code: "PCC-CS302", name: "Computer Organization", credits: 4,
+          modules: [
+            { title: "Module 1: Data Representation & Arithmetic", topics: ["IEEE 754 Floating Point (Single & Double Precision)", "Booth's Multiplication Algorithm", "Restoring & Non-Restoring Division"] },
+            { title: "Module 2: Processor & Control Unit", topics: ["Instruction Formats & Addressing Modes", "Hardwired vs Microprogrammed Control Unit"] },
+            { title: "Module 3: Memory Hierarchy", topics: ["Cache Mapping: Direct, Associative & Set-Associative", "Virtual Memory, TLB & Page Table"] },
+            { title: "Module 4: I/O Organization", topics: ["Programmed I/O, Interrupt-Driven I/O & DMA Controller"] }
+          ],
+          notes: [
+            { module: "Module 1: IEEE 754", content: "Single Precision (32-bit): 1 Sign bit, 8 Exponent bits (Bias = 127), 23 Mantissa bits. Value = (-1)^S × 1.M × 2^(E - 127).", formula: "IEEE-754 (32-bit): (-1)^S × (1.M) × 2^(E - 127)" }
+          ],
+          mcqs: [
+            { mod: 1, q: "Bias used in IEEE 754 Single Precision (32-bit) floating-point format is:", opts: ["127", "128", "1023", "63"], ans: 0, exp: "For 8-bit exponent, bias = 2^(8-1) - 1 = 127." },
+            { mod: 3, q: "Which I/O mode transfers bulk data directly between I/O and RAM without CPU intervention?", opts: ["Programmed I/O", "DMA", "Interrupt I/O", "Polling"], ans: 1, exp: "Direct Memory Access (DMA) bypasses CPU registers for high-speed block transfer." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Represent -12.75 in IEEE 754 single precision."], groupB: ["Compare Hardwired and Microprogrammed Control Units (5M)."], groupC: ["Multiply (-7) × (+5) using Booth's Algorithm step-by-step and explain Cache Mapping techniques (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["IEEE 754 Bias: 127 (32-bit), 1023 (64-bit)", "T_avg = H·T_cache + (1-H)·T_mem", "Cache Line = (Block Address) mod (No. of Lines)"],
+            repeated: [
+              { q: "Perform signed multiplication using Booth's Algorithm with full register trace.", marks: "15M", freq: "Sure-Shot 15M" },
+              { q: "Explain Direct, Associative & Set-Associative Cache Mapping with tag/index/offset bits.", marks: "15M", freq: "Asked 6x" }
+            ]
+          }
+        },
+        {
+          code: "ESC-301", name: "Analog & Digital Electronics", credits: 4,
+          modules: [
+            { title: "Module 1: Operational Amplifiers", topics: ["Inverting, Non-Inverting, Adder, Subtractor & Integrator Op-Amps"] },
+            { title: "Module 2: Combinational Logic", topics: ["K-Map Minimization (SOP & POS), Don't Care Conditions", "Multiplexers (MUX), Decoders, Half & Full Adders"] },
+            { title: "Module 3: Sequential Circuits", topics: ["SR, JK, D, T Flip-Flops & Excitation Tables", "Synchronous & Asynchronous Counters, Shift Registers"] }
+          ],
+          notes: [
+            { module: "Module 3: Flip-Flops", content: "JK Flip-Flop eliminates the invalid state of SR Flip-Flop by toggling when J=1, K=1.", formula: "Q(next) = J·Q' + K'·Q  |  N-bit Counter Mod = 2^N" }
+          ],
+          mcqs: [
+            { mod: 2, q: "How many 2:1 MUX are required to build an 8:1 MUX?", opts: ["4", "7", "8", "3"], ans: 1, exp: "4 + 2 + 1 = 7 two-to-one multiplexers." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["What is race-around condition in JK flip-flop?"], groupB: ["Minimize F(A,B,C,D) = Σm(0,1,2,5,8,9,10) using K-Map (5M)."], groupC: ["Design a Mod-6 synchronous counter using JK Flip-Flops (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["JK: Q+ = JQ' + K'Q", "D: Q+ = D", "T: Q+ = T ⊕ Q", "Op-Amp Inverting Gain: -R_f / R_1"],
+            repeated: [
+              { q: "Design a Mod-6 / Mod-10 Synchronous Counter using JK/T Flip-Flops.", marks: "15M", freq: "Sure-Shot 15M" }
+            ]
+          }
+        }
+      ],
+      4: [
+        {
+          code: "PCC-CS401", name: "Discrete Mathematics", credits: 4,
+          modules: [
+            { title: "Module 1: Sets, Relations & Posets", topics: ["Equivalence Relations & Partitions", "Partial Order Relations, Hasse Diagrams & Lattices"] },
+            { title: "Module 2: Algebraic Structures", topics: ["Groups, Subgroups & Cyclic Groups", "Cosets & Lagrange's Theorem", "Rings, Integral Domains & Fields"] },
+            { title: "Module 3: Propositional & Predicate Logic", topics: ["Tautologies, Contradictions & Logical Equivalence", "Rules of Inference, Quantifiers & Mathematical Induction"] },
+            { title: "Module 4: Graph Theory & Recurrence", topics: ["Planar Graphs & Euler's Formula (V - E + F = 2)", "Graph Coloring & Chromatic Number", "Linear Homogeneous & Non-Homogeneous Recurrence Relations"] }
+          ],
+          notes: [
+            { module: "Module 4: Planar Graphs", content: "For any connected planar graph, V - E + F = 2, and E ≤ 3V - 6 (for V ≥ 3).", formula: "V - E + F = 2  |  Lagrange: o(H) divides o(G)" }
+          ],
+          mcqs: [
+            { mod: 2, q: "According to Lagrange's Theorem, the order of a subgroup H of a finite group G:", opts: ["Divides the order of G", "Equals the order of G", "Is greater than order of G", "Is always prime"], ans: 0, exp: "o(H) | o(G) for every subgroup H of finite group G." },
+            { mod: 4, q: "For a connected planar graph with 6 vertices and 10 edges, the number of faces is:", opts: ["4", "6", "5", "8"], ans: 1, exp: "V - E + F = 2 => 6 - 10 + F = 2 => F = 6." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Poset with an example.", "State Euler's formula for planar graphs."], groupB: ["Draw the Hasse diagram for (D_36, |) and find minimal/maximal elements (5M)."], groupC: ["State and prove Lagrange's Theorem on finite groups. Solve recurrence a_n - 5a_(n-1) + 6a_(n-2) = 2^n (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["V - E + F = 2 (Euler Planar)", "E ≤ 3V - 6", "o(G) = [G:H] · o(H)", "Pigeonhole: ⌈N/K⌉"],
+            repeated: [
+              { q: "State and prove Lagrange's Theorem for finite groups.", marks: "15M", freq: "Asked 6x" },
+              { q: "Solve linear recurrence relation using characteristic roots.", marks: "5M", freq: "Sure-Shot 5M" }
+            ]
+          }
+        },
+        {
+          code: "PCC-CS402", name: "Computer Architecture", credits: 4,
+          modules: [
+            { title: "Module 1: Instruction & Arithmetic Pipelining", topics: ["Linear & Non-Linear Pipeline Processors", "Reservation Tables, Collision Vectors & MAL (Minimum Average Latency)", "Speedup, Efficiency & Throughput"] },
+            { title: "Module 2: Pipeline Hazards", topics: ["Structural, Data (RAW, WAR, WAW) & Control Hazards", "Operand Forwarding & Branch Prediction"] },
+            { title: "Module 3: Parallel Architectures & Memory", topics: ["Flynn's Classification (SISD, SIMD, MISD, MIMD)", "Interleaved Memory & Cache Coherence (MESI Protocol)"] }
+          ],
+          notes: [
+            { module: "Module 1: Pipelining", content: "Speedup S_k = (n · k) / (k + n - 1). As n → ∞, maximum theoretical speedup approaches k (number of stages).", formula: "S_k = (n·k) / (k + n - 1)  |  Throughput = n / [(k + n - 1)·τ]" }
+          ],
+          mcqs: [
+            { mod: 1, q: "Ideal speedup of a k-stage pipeline for a very large number of tasks is:", opts: ["1", "k", "k/2", "k²"], ans: 1, exp: "lim(n→∞) [nk / (k + n - 1)] = k." },
+            { mod: 2, q: "Write After Read (WAR) hazard is also known as:", opts: ["True dependency", "Anti-dependency", "Output dependency", "Control hazard"], ans: 1, exp: "WAR is an anti-dependency; WAW is output dependency; RAW is true dependency." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Minimum Average Latency (MAL).", "Differentiate between SIMD and MIMD."], groupB: ["Explain RAW, WAR, and WAW hazards with instruction examples (5M)."], groupC: ["Given a 2D Reservation Table, find forbidden latencies, initial collision vector, state diagram, and MAL (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["S_k = nk / (k + n - 1)", "Efficiency η = S_k / k", "RAW (True), WAR (Anti), WAW (Output)"],
+            repeated: [
+              { q: "Reservation Table: Find Forbidden Set, Collision Vector, State Diagram & MAL.", marks: "15M", freq: "Sure-Shot Every Year" },
+              { q: "Explain MESI Cache Coherence Protocol with state transition diagram.", marks: "15M", freq: "Asked 5x" }
+            ]
+          }
+        },
+        {
+          code: "PCC-CS403", name: "Formal Language & Automata Theory", credits: 4,
+          modules: [
+            { title: "Module 1: Finite Automata", topics: ["DFA, NFA & ε-NFA Equivalence (Subset Construction)", "DFA Minimization (Myhill-Nerode / Table Filling)", "Mealy & Moore Machines"] },
+            { title: "Module 2: Regular Expressions & Languages", topics: ["Arden's Theorem (R = Q + RP ⇒ R = QP*)", "Pumping Lemma for Regular Languages"] },
+            { title: "Module 3: Context-Free Grammars & PDA", topics: ["Ambiguity, Left Recursion & Grammar Simplification", "Chomsky Normal Form (CNF) & Greibach Normal Form (GNF)", "Pushdown Automata (PDA) & CFG Equivalence"] },
+            { title: "Module 4: Turing Machines & Undecidability", topics: ["Turing Machine Design & Halting Problem", "Chomsky Hierarchy (Type 0, 1, 2, 3)"] }
+          ],
+          notes: [
+            { module: "Module 2: Arden's Theorem", content: "If P does not contain ε, then the equation R = Q + R·P has a unique solution R = Q·P*.", formula: "R = Q + R·P  ⇒  R = Q·P*  (when ε ∉ P)" }
+          ],
+          mcqs: [
+            { mod: 3, q: "Which automata recognizes Context-Free Languages (Type-2)?", opts: ["Finite Automata", "Pushdown Automata (PDA)", "Linear Bounded Automata", "Turing Machine"], ans: 1, exp: "PDA uses a stack to recognize CFLs." },
+            { mod: 4, q: "The Halting Problem of a Turing Machine is:", opts: ["Decidable", "Undecidable", "Regular", "Context-Free"], ans: 1, exp: "Alan Turing proved no general algorithm can decide if an arbitrary TM halts." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["State Arden's Theorem.", "Define Chomsky Normal Form (CNF)."], groupB: ["Prove that L = {a^n b^n | n ≥ 1} is not regular using Pumping Lemma (5M)."], groupC: ["Convert the given CFG into Chomsky Normal Form (CNF) and construct a PDA for L = {w c w^R} (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Arden: R = Q + RP ⇒ R = QP*", "Type-3: Regular (FA)", "Type-2: CFL (PDA)", "Type-0: Recursively Enumerable (TM)"],
+            repeated: [
+              { q: "Convert NFA with ε-moves to equivalent DFA & minimize it.", marks: "15M", freq: "Sure-Shot 15M" },
+              { q: "Convert CFG to Chomsky Normal Form (CNF).", marks: "15M", freq: "Asked 6x" }
+            ]
+          }
+        },
+        {
+          code: "PCC-CS404", name: "Design & Analysis of Algorithms", credits: 4,
+          modules: [
+            { title: "Module 1: Asymptotic Analysis & Divide-and-Conquer", topics: ["Master Theorem & Recurrence Trees", "Merge Sort, Quick Sort, Binary Search & Strassen's Matrix Multiplication"] },
+            { title: "Module 2: Greedy Method", topics: ["Fractional Knapsack, Job Sequencing with Deadlines", "Huffman Coding, Prim's, Kruskal's & Dijkstra's Shortest Path"] },
+            { title: "Module 3: Dynamic Programming", topics: ["0/1 Knapsack, Matrix Chain Multiplication (MCM)", "Longest Common Subsequence (LCS) & Floyd-Warshall All-Pairs Shortest Path"] },
+            { title: "Module 4: Backtracking, Branch & Bound, NP-Completeness", topics: ["N-Queens, Graph Coloring & Sum of Subsets", "P, NP, NP-Hard & NP-Complete Classes (Cook's Theorem)"] }
+          ],
+          notes: [
+            { module: "Module 1: Master Theorem", content: "For T(n) = aT(n/b) + f(n): Compare f(n) with n^(log_b a). Strassen's algorithm reduces 2×2 matrix multiplications from 8 to 7: O(n^2.81).", formula: "Strassen: T(n) = 7T(n/2) + O(n²) ⇒ O(n^2.81)" }
+          ],
+          mcqs: [
+            { mod: 2, q: "Dijkstra's single-source shortest path algorithm fails when the graph has:", opts: ["Cycles", "Negative weight edges", "Disconnected components", "Directed edges"], ans: 1, exp: "Greedy relaxation in Dijkstra does not work with negative-weight edges (use Bellman-Ford)." },
+            { mod: 3, q: "Time complexity of Floyd-Warshall All-Pairs Shortest Path algorithm is:", opts: ["O(V²)", "O(V³)", "O(E log V)", "O(V + E)"], ans: 1, exp: "Three nested loops over V vertices give O(V³)." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["State the Principle of Optimality in DP.", "Differentiate between P and NP problems."], groupB: ["Solve T(n) = 4T(n/2) + n² using Master Theorem (5M)."], groupC: ["Find the optimal parenthesization for Matrix Chain Multiplication with dimensions <10, 20, 50, 1, 100> (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Dijkstra: O((V+E) log V)", "Floyd-Warshall: O(V³)", "Strassen: O(n^log2(7)) ≈ O(n^2.81)", "MCM Table: m[i,j] = min(m[i,k]+m[k+1,j]+p_{i-1}p_kp_j)"],
+            repeated: [
+              { q: "Solve Matrix Chain Multiplication (MCM) / 0-1 Knapsack using Dynamic Programming.", marks: "15M", freq: "Sure-Shot 15M" },
+              { q: "Trace Dijkstra's or Kruskal's Algorithm on a weighted graph.", marks: "15M", freq: "Asked 6x" }
+            ]
+          }
+        }
+      ],
+      5: [
+        {
+          code: "PCC-CS502", name: "Operating Systems", credits: 4,
+          modules: [
+            { title: "Module 1: Processes & Threads", topics: ["OS Structure, System Calls & fork()", "Process Control Block (PCB) & State Transition Diagram", "User vs Kernel Threads"] },
+            { title: "Module 2: CPU Scheduling", topics: ["FCFS, SJF, SRTF, Priority & Round Robin (Gantt Charts)", "Turnaround Time (TAT) & Waiting Time (WT) Calculations"] },
+            { title: "Module 3: Synchronization & Deadlocks", topics: ["Critical Section, Semaphores, Producer-Consumer & Dining Philosophers", "Deadlock Conditions, RAG & Banker's Safety Algorithm"] },
+            { title: "Module 4: Memory & Disk Management", topics: ["Paging, Segmentation & Thrashing", "Page Replacement: FIFO, LRU & Optimal (Belady's Anomaly)", "Disk Scheduling: FCFS, SSTF, SCAN, C-SCAN, LOOK"] }
+          ],
+          notes: [
+            { module: "Module 2: Scheduling Formulas", content: "Turnaround Time (TAT) = Completion Time (CT) - Arrival Time (AT). Waiting Time (WT) = TAT - Burst Time (BT).", formula: "TAT = CT - AT  |  WT = TAT - BT  |  EAT = (1-p)·M + p·S" }
+          ],
+          mcqs: [
+            { mod: 4, q: "Belady's Anomaly occurs in which page replacement algorithm?", opts: ["LRU", "Optimal", "FIFO", "LFU"], ans: 2, exp: "In FIFO, increasing page frames can sometimes increase page faults." },
+            { mod: 3, q: "Banker's Algorithm is used for:", opts: ["Deadlock Prevention", "Deadlock Avoidance", "Deadlock Detection", "CPU Scheduling"], ans: 1, exp: "Banker's algorithm checks whether granting a resource keeps the system in a Safe State." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["What is Belady's Anomaly?", "List the 4 necessary conditions for Deadlock."], groupB: ["Calculate Average WT and TAT using Round Robin (TQ = 3ms) for 4 processes (5M)."], groupC: ["Apply Banker's Algorithm to check if the system is in a safe state and find the safe sequence (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["TAT = CT - AT", "WT = TAT - BT", "Need[i,j] = Max[i,j] - Allocation[i,j]", "Belady's Anomaly → FIFO only"],
+            repeated: [
+              { q: "Banker's Algorithm: Check Safe State & Safe Sequence.", marks: "15M", freq: "Sure-Shot Every Year" },
+              { q: "Compare FIFO, LRU & Optimal Page Replacement for a reference string.", marks: "15M", freq: "Asked 7x" }
+            ]
+          }
+        },
+        {
+          code: "PCC-CS501", name: "Compiler Design", credits: 4,
+          modules: [
+            { title: "Module 1: Lexical Analysis", topics: ["Phases of a Compiler, Tokens, Patterns & Lexemes", "Input Buffering & LEX Tool"] },
+            { title: "Module 2: Syntax Analysis (Parsing)", topics: ["Eliminating Left Recursion & Left Factoring", "FIRST & FOLLOW Sets, LL(1) Predictive Parser", "Bottom-Up LR(0), SLR(1), LALR(1) & CLR(1) Parsers"] },
+            { title: "Module 3: Syntax-Directed Translation & ICG", topics: ["S-Attributed & L-Attributed Definitions", "Three-Address Code (Quadruples, Triples, Indirect Triples)"] },
+            { title: "Module 4: Code Optimization & Generation", topics: ["Basic Blocks, Flow Graphs & DAG", "Loop Optimization, Dead Code Elimination & Peephole Optimization"] }
+          ],
+          notes: [
+            { module: "Module 2: Left Recursion", content: "Immediate left recursion A → Aα | β is eliminated by: A → βA' and A' → αA' | ε.", formula: "A → Aα | β  ⇒  A → βA',  A' → αA' | ε" }
+          ],
+          mcqs: [
+            { mod: 2, q: "Which parser is the most powerful among bottom-up parsers?", opts: ["LR(0)", "SLR(1)", "LALR(1)", "CLR(1)"], ans: 3, exp: "Canonical LR(1) has the maximum number of states and power." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Differentiate between S-attributed and L-attributed SDD."], groupB: ["Eliminate left recursion from E → E + T | T, T → T * F | F (5M)."], groupC: ["Compute FIRST and FOLLOW sets and construct the LL(1) Parsing Table for the given grammar (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["A → Aα | β ⇒ A → βA', A' → αA' | ε", "Power: LR(0) < SLR(1) < LALR(1) < CLR(1)"],
+            repeated: [
+              { q: "Compute FIRST & FOLLOW and construct LL(1) or SLR(1) Parsing Table.", marks: "15M", freq: "Sure-Shot 15M" }
+            ]
+          }
+        },
+        {
+          code: "ESC-501", name: "Software Engineering", credits: 3,
+          modules: [
+            { title: "Module 1: SDLC Models & Requirements", topics: ["Waterfall, Spiral, Prototyping & Agile (Scrum)", "SRS Document (IEEE 830) & Data Flow Diagrams (DFD)"] },
+            { title: "Module 2: Design & Software Metrics", topics: ["Cohesion (High) & Coupling (Low)", "McCabe's Cyclomatic Complexity V(G) = E - N + 2P", "Basic & Intermediate COCOMO Cost Estimation"] },
+            { title: "Module 3: Testing & Maintenance", topics: ["Black-Box (Equivalence Partitioning, BVA) vs White-Box Testing", "Unit, Integration, System & Regression Testing"] }
+          ],
+          notes: [
+            { module: "Module 2: Metrics", content: "McCabe's Cyclomatic Complexity V(G) = E - N + 2 = Number of Predicate Nodes + 1 = Number of Regions.", formula: "V(G) = E - N + 2  |  COCOMO Effort E = a · (KLOC)^b" }
+          ],
+          mcqs: [
+            { mod: 2, q: "Good software design aims for:", opts: ["High cohesion and low coupling", "Low cohesion and high coupling", "High cohesion and high coupling", "Low cohesion and low coupling"], ans: 0, exp: "Modules should be strongly focused internally (high cohesion) and minimally dependent on others (low coupling)." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Cyclomatic Complexity."], groupB: ["Compare Black-Box and White-Box Testing (5M)."], groupC: ["Explain Basic & Intermediate COCOMO models and compute effort/time for a 40 KLOC semi-detached project (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["V(G) = E - N + 2", "COCOMO: Effort = a(KLOC)^b, Tdev = c(Effort)^d"],
+            repeated: [
+              { q: "Solve Basic/Intermediate COCOMO numerical & explain SDLC Spiral/Agile.", marks: "15M", freq: "Sure-Shot 15M" }
+            ]
+          }
+        },
+        {
+          code: "PCC-CS503", name: "Object Oriented Programming (Java)", credits: 3,
+          modules: [
+            { title: "Module 1: OOP Concepts & Java Basics", topics: ["Encapsulation, Inheritance, Polymorphism & Abstraction", "JVM Architecture, Bytecode & Garbage Collection"] },
+            { title: "Module 2: Classes, Interfaces & Exceptions", topics: ["Method Overloading vs Overriding, super & final", "Abstract Class vs Interface, Packages", "Exception Handling (try-catch-finally, throw, throws)"] },
+            { title: "Module 3: Multithreading & Collections", topics: ["Thread Lifecycle, Runnable & Synchronization", "ArrayList, HashMap & Event-Driven Swing/AWT"] }
+          ],
+          notes: [
+            { module: "Module 2: Polymorphism", content: "Method Overloading is compile-time polymorphism; Method Overriding is runtime polymorphism achieved via dynamic method dispatch.", formula: "class Child extends Parent implements InterfaceA" }
+          ],
+          mcqs: [
+            { mod: 2, q: "Which keyword prevents a method from being overridden in Java?", opts: ["static", "final", "abstract", "volatile"], ans: 1, exp: "A final method cannot be overridden by subclasses." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Differentiate between throw and throws."], groupB: ["Compare Abstract Class and Interface in Java (5M)."], groupC: ["Explain Thread Lifecycle and write a multithreaded Java program using Runnable interface (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Overloading = Compile-time | Overriding = Runtime", "final class → cannot inherit"],
+            repeated: [
+              { q: "Compare Abstract Class vs Interface & explain Exception Handling hierarchy.", marks: "15M", freq: "Asked 5x" }
+            ]
+          }
+        }
+      ],
+      6: [
+        {
+          code: "PCC-CS601", name: "Database Management Systems (DBMS)", credits: 4,
+          modules: [
+            { title: "Module 1: Data Models & ER Diagrams", topics: ["Three-Schema Architecture & Data Independence", "ER & EER Diagrams (Weak Entities, Cardinality, Generalization)"] },
+            { title: "Module 2: Relational Algebra & SQL", topics: ["Selection, Projection, Joins (Natural, Outer) & Division", "SQL Queries, Group By, Having, Views & Triggers"] },
+            { title: "Module 3: Normalization & Functional Dependencies", topics: ["Armstrong's Axioms, Closure & Candidate Keys", "1NF, 2NF, 3NF, BCNF & Lossless Join Decomposition"] },
+            { title: "Module 4: Transactions, Concurrency & Indexing", topics: ["ACID Properties & Conflict Serializability (Precedence Graph)", "Two-Phase Locking (2PL), Deadlock & Recovery", "B-Tree & B+ Tree Indexing"] }
+          ],
+          notes: [
+            { module: "Module 3: Normal Forms", content: "In BCNF, for every non-trivial FD X → Y, X must be a Super Key. BCNF guarantees zero redundancy based on FDs.", formula: "BCNF: ∀ X → Y, X is Super Key  |  ACID: Atomicity, Consistency, Isolation, Durability" }
+          ],
+          mcqs: [
+            { mod: 3, q: "A relation is in BCNF if for every non-trivial functional dependency X → Y:", opts: ["X is a super key", "Y is a prime attribute", "X is a prime attribute", "No transitive dependency exists"], ans: 0, exp: "BCNF requires the determinant X of every non-trivial FD to be a super key." },
+            { mod: 4, q: "Conflict serializability of a schedule is tested using:", opts: ["Precedence (Serialization) Graph", "B+ Tree", "ER Diagram", "Karnaugh Map"], ans: 0, exp: "A schedule is conflict serializable iff its precedence graph has no cycles." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Weak Entity Set.", "What is Logical Data Independence?"], groupB: ["Check if the given schedule S is conflict serializable using a Precedence Graph (5M)."], groupC: ["Find all Candidate Keys for R(A,B,C,D,E) with given FDs and decompose R into 3NF/BCNF (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["2NF: No Partial Dependency", "3NF: No Transitive Dependency", "BCNF: LHS is Super Key", "No Cycle in Precedence Graph ⇒ Conflict Serializable"],
+            repeated: [
+              { q: "Find Candidate Keys & decompose a relation into 3NF / BCNF.", marks: "15M", freq: "Sure-Shot Every Year" },
+              { q: "Test Conflict Serializability & explain Strict 2PL Protocol.", marks: "15M", freq: "Asked 6x" }
+            ]
+          }
+        },
+        {
+          code: "PCC-CS602", name: "Computer Networks", credits: 4,
+          modules: [
+            { title: "Module 1: Physical Layer & OSI/TCP-IP", topics: ["OSI 7 Layers vs TCP/IP Model", "Nyquist & Shannon Channel Capacity Theorems", "Guided & Unguided Transmission Media"] },
+            { title: "Module 2: Data Link Layer & MAC", topics: ["Framing, CRC Error Detection & Hamming Code", "Stop-and-Wait, Go-Back-N & Selective Repeat ARQ", "CSMA/CD, CSMA/CA & Ethernet"] },
+            { title: "Module 3: Network Layer & Routing", topics: ["IPv4 Addressing, CIDR Subnetting & NAT", "Distance Vector (Bellman-Ford) vs Link State (OSPF) Routing"] },
+            { title: "Module 4: Transport & Application Layer", topics: ["TCP 3-Way Handshake, Flow & Congestion Control (Slow Start)", "UDP vs TCP, DNS, HTTP, SMTP & DHCP"] }
+          ],
+          notes: [
+            { module: "Module 1: Channel Capacity", content: "Shannon Capacity C = B · log₂(1 + SNR) bps. Nyquist Bit Rate = 2B · log₂(L) bps.", formula: "Shannon: C = B log₂(1 + SNR)  |  Go-Back-N Window ≤ 2^m - 1" }
+          ],
+          mcqs: [
+            { mod: 2, q: "Maximum sender window size in Selective Repeat ARQ with m-bit sequence numbers is:", opts: ["2^m - 1", "2^(m-1)", "2^m", "m - 1"], ans: 1, exp: "Selective Repeat restricts sender & receiver windows to 2^(m-1) to prevent overlap." },
+            { mod: 3, q: "How many usable host IP addresses are available in a /26 IPv4 subnet?", opts: ["64", "62", "30", "126"], ans: 1, exp: "32 - 26 = 6 host bits => 2^6 - 2 = 62 usable hosts." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["State Shannon's channel capacity formula.", "Why is TCP called a reliable protocol?"], groupB: ["Compute the CRC code word for data 1101011011 using generator G(x) = x⁴ + x + 1 (5M)."], groupC: ["Compare Stop-and-Wait, Go-Back-N & Selective Repeat ARQ and solve an IPv4 CIDR subnetting problem (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["C = B log₂(1 + SNR)", "Go-Back-N W_s = 2^m - 1", "Selective Repeat W_s = 2^(m-1)", "Usable Hosts = 2^(32-prefix) - 2"],
+            repeated: [
+              { q: "IPv4 CIDR Subnetting: Find Network ID, Broadcast ID, Subnet Mask & Host Range.", marks: "15M", freq: "Sure-Shot Every Year" },
+              { q: "Calculate CRC codeword using polynomial division.", marks: "5M", freq: "Asked 7x" }
+            ]
+          }
+        },
+        {
+          code: "PEC-IT601B", name: "Artificial Intelligence", credits: 3,
+          modules: [
+            { title: "Module 1: Intelligent Agents & Search", topics: ["PEAS Description & Agent Types", "Uninformed (BFS, DFS, IDDFS) vs Informed Search (Greedy, A* Search)", "Admissibility & Consistency of Heuristics"] },
+            { title: "Module 2: Adversarial Search & Games", topics: ["Minimax Algorithm & Alpha-Beta Pruning"] },
+            { title: "Module 3: Knowledge Representation & Reasoning", topics: ["First-Order Logic (FOL), Unification & Resolution Refutation", "Bayesian Networks & Bayes' Theorem"] }
+          ],
+          notes: [
+            { module: "Module 1: A* Search", content: "A* evaluates f(n) = g(n) + h(n). A* is guaranteed optimal if heuristic h(n) is admissible (never overestimates true cost h*(n)).", formula: "f(n) = g(n) + h(n),  where 0 ≤ h(n) ≤ h*(n)" }
+          ],
+          mcqs: [
+            { mod: 1, q: "A* search algorithm is optimal when the heuristic function h(n) is:", opts: ["Overestimating", "Admissible (h(n) ≤ h*(n))", "Always zero", "Random"], ans: 1, exp: "Admissibility ensures A* never skips an optimal path." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define PEAS for an automated taxi driver."], groupB: ["Trace A* search on a weighted state-space graph (5M)."], groupC: ["Explain Alpha-Beta Pruning with a game tree example and prove a predicate theorem using Resolution Refutation (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["f(n) = g(n) + h(n)", "Admissible: h(n) ≤ h*(n)", "P(A|B) = [P(B|A)·P(A)] / P(B)"],
+            repeated: [
+              { q: "Trace A* Search & Alpha-Beta Pruning on a given tree/graph.", marks: "15M", freq: "Sure-Shot 15M" }
+            ]
+          }
+        }
+      ],
+      7: [
+        {
+          code: "PEC-CS701", name: "Cloud Computing & Machine Learning", credits: 3,
+          modules: [
+            { title: "Module 1: Virtualization & Cloud Models", topics: ["IaaS, PaaS, SaaS & Deployment Models", "Type-1 & Type-2 Hypervisors, Docker Containers"] },
+            { title: "Module 2: Supervised & Unsupervised ML", topics: ["Linear/Logistic Regression, SVM & Decision Trees", "K-Means Clustering & PCA"] }
+          ],
+          notes: [{ module: "Module 1: Cloud", content: "Type-1 (Bare-Metal) Hypervisors run directly on hardware (e.g., VMware ESXi, KVM).", formula: "Cost Function J(θ) = (1/2m) Σ (h_θ(x_i) - y_i)²" }],
+          mcqs: [{ mod: 1, q: "AWS EC2 is an example of:", opts: ["SaaS", "PaaS", "IaaS", "FaaS"], ans: 2, exp: "EC2 provides virtualized compute infrastructure (IaaS)." }],
+          pyqs: [{ year: "2024", groupA: ["Differentiate between Type-1 and Type-2 hypervisors."], groupB: ["Compare IaaS, PaaS, and SaaS with examples (5M)."], groupC: ["Explain K-Means Clustering algorithm and Support Vector Machine margin maximization (15M)."] }],
+          cheatSheet: {
+            formulas: ["Sigmoid: σ(z) = 1 / (1 + e^-z)", "IaaS → PaaS → SaaS"],
+            repeated: [{ q: "Compare IaaS, PaaS & SaaS and explain Hypervisor virtualization.", marks: "15M", freq: "Asked 5x" }]
+          }
+        }
+      ],
+      8: [
+        {
+          code: "OEC-CS801", name: "Cryptography & Network Security", credits: 3,
+          modules: [
+            { title: "Module 1: Symmetric & Asymmetric Ciphers", topics: ["DES, AES & Block Cipher Modes", "RSA Algorithm, Diffie-Hellman Key Exchange & Digital Signatures"] },
+            { title: "Module 2: Web & System Security", topics: ["SHA-256 Hashing, X.509 Certificates, SSL/TLS & Firewalls"] }
+          ],
+          notes: [{ module: "Module 1: RSA", content: "In RSA: n = p·q, φ(n) = (p-1)(q-1), e·d ≡ 1 (mod φ(n)). Cipher C = M^e mod n, Plain M = C^d mod n.", formula: "C = M^e mod n  |  M = C^d mod n  |  e·d ≡ 1 mod φ(n)" }],
+          mcqs: [{ mod: 1, q: "RSA security relies on the difficulty of:", opts: ["Discrete Logarithm", "Prime Factorization of large integers", "Matrix Inversion", "Graph Coloring"], ans: 1, exp: "Factoring n = p × q for large primes p, q is computationally infeasible." }],
+          pyqs: [{ year: "2024", groupA: ["Define Avalanche Effect in AES."], groupB: ["Perform Diffie-Hellman key exchange for p=23, g=5 (5M)."], groupC: ["Encrypt and decrypt M=8 using RSA with p=7, q=11, e=13 (15M)."] }],
+          cheatSheet: {
+            formulas: ["n = p·q, φ(n) = (p-1)(q-1)", "C = M^e mod n", "Diffie-Hellman Shared Key K = g^(ab) mod p"],
+            repeated: [{ q: "Solve RSA Key Generation, Encryption & Decryption numerical.", marks: "15M", freq: "Sure-Shot 15M" }]
+          }
+        }
+      ]
+    };
+
+    // --- DEDICATED CSE (DATA SCIENCE) CATALOG FOR MAKAUT & NARULA (NiT R23) ---
+    const DS_CATALOG = {
+      3: [
+        ...SUBJECT_CATALOG[3],
+        {
+          code: "PCC-DS301", name: "Introduction to Data Science & Python Analytics", credits: 4,
+          modules: [
+            { title: "Module 1: Data Science Lifecycle & Wrangling", topics: ["CRISP-DM & Data Science Workflow", "Data Cleaning, Missing Value Imputation & Outlier Detection (IQR & Z-Score)", "Feature Scaling (Min-Max Normalization & Z-Score Standardization)"] },
+            { title: "Module 2: Exploratory Data Analysis (EDA)", topics: ["Univariate, Bivariate & Multivariate Analysis", "Covariance, Pearson & Spearman Rank Correlation", "Data Visualization (Boxplots, Histograms, Violin & Heatmaps)"] },
+            { title: "Module 3: Python Data Stack (NumPy, Pandas & Matplotlib)", topics: ["NumPy Broadcasting & Vectorized Matrix Operations", "Pandas DataFrames, GroupBy, Pivot Tables, Merging & Time-Indexing"] }
+          ],
+          notes: [
+            { module: "Module 1: Feature Scaling", content: "Z-Score Standardization centers data to mean 0 and variance 1: z = (x - μ) / σ. Min-Max scales values into [0, 1].", formula: "Z = (x - μ) / σ  |  X_norm = (X - X_min) / (X_max - X_min)" },
+            { module: "Module 2: Outlier Detection", content: "Using Interquartile Range (IQR = Q3 - Q1), any value below Q1 - 1.5×IQR or above Q3 + 1.5×IQR is flagged as an outlier.", formula: "IQR = Q3 - Q1  |  Fences: [Q1 - 1.5·IQR, Q3 + 1.5·IQR]" }
+          ],
+          mcqs: [
+            { mod: 1, q: "Which imputation method is preferred when numerical data has extreme outliers?", opts: ["Mean", "Median", "Max value", "Zero fill"], ans: 1, exp: "Median is robust to extreme outliers unlike the arithmetic mean." },
+            { mod: 2, q: "Pearson correlation coefficient r always lies between:", opts: ["0 and 1", "-1 and +1", "-∞ and +∞", "0 and 100"], ans: 1, exp: "r ∈ [-1, +1], where +1 is perfect positive linear correlation." },
+            { mod: 3, q: "In Pandas, which function combines two DataFrames based on a common key column?", opts: ["pd.merge()", "df.describe()", "df.dropna()", "np.dot()"], ans: 0, exp: "pd.merge() performs SQL-style inner, left, right, and outer joins." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Data Wrangling.", "What is IQR (Interquartile Range)?"], groupB: ["Differentiate between Normalization and Standardization with formulas (5M)."], groupC: ["Explain the complete Data Science lifecycle (CRISP-DM) and outlier detection techniques using Boxplot/IQR (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Z = (x - μ) / σ", "IQR = Q3 - Q1", "Outlier if x < Q1 - 1.5·IQR or x > Q3 + 1.5·IQR", "r = Cov(X,Y) / (σ_X · σ_Y)"],
+            repeated: [
+              { q: "Explain CRISP-DM Data Science Lifecycle & EDA techniques.", marks: "15M", freq: "Sure-Shot 15M" },
+              { q: "Compare Min-Max Scaling vs Z-Score Standardization.", marks: "5M", freq: "Asked 5x" }
+            ]
+          }
+        }
+      ],
+      4: [
+        SUBJECT_CATALOG[4][0], // Discrete Mathematics
+        SUBJECT_CATALOG[4][3], // Design & Analysis of Algorithms
+        SUBJECT_CATALOG[4][2], // Formal Language & Automata Theory
+        {
+          code: "PCC-DS401", name: "Probability & Statistics for Data Science", credits: 4,
+          modules: [
+            { title: "Module 1: Random Variables & Probability Distributions", topics: ["PMF, PDF & CDF Properties, Expectation & Variance", "Discrete Distributions: Binomial, Poisson & Geometric", "Continuous Distributions: Normal, Exponential & Central Limit Theorem (CLT)"] },
+            { title: "Module 2: Point Estimation & Hypothesis Testing", topics: ["Maximum Likelihood Estimation (MLE) & Method of Moments", "Null & Alternative Hypothesis, p-value, Type-I (α) & Type-II (β) Errors", "Z-Test, Student's t-Test, Chi-Square Goodness-of-Fit & ANOVA"] },
+            { title: "Module 3: Regression & Bayesian Inference", topics: ["Ordinary Least Squares (OLS) Simple & Multiple Linear Regression", "Coefficient of Determination (R²) & Residual Analysis", "Bayes' Theorem, Prior, Likelihood & Posterior Distributions"] }
+          ],
+          notes: [
+            { module: "Module 2: Hypothesis Testing", content: "Type-I Error (α) is rejecting a true Null Hypothesis (False Positive). Type-II Error (β) is failing to reject a false Null Hypothesis (False Negative).", formula: "P(H|E) = [P(E|H)·P(H)] / P(E)  |  SE = σ / √n" }
+          ],
+          mcqs: [
+            { mod: 1, q: "According to the Central Limit Theorem, the sampling distribution of the sample mean approaches a Normal distribution as:", opts: ["Sample size n increases", "Population mean is 0", "Variance is 1", "Sample size n = 1"], ans: 0, exp: "For sufficiently large n (typically n ≥ 30), sample means follow N(μ, σ²/n)." },
+            { mod: 2, q: "Rejecting a true null hypothesis H0 is called:", opts: ["Type-I Error (α)", "Type-II Error (β)", "Power of test", "p-hacking"], ans: 0, exp: "False positive rejection of true H0 is Type-I error with probability α." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["State Central Limit Theorem.", "Define p-value."], groupB: ["Differentiate between Type-I and Type-II errors with examples (5M)."], groupC: ["Derive Ordinary Least Squares (OLS) estimators for simple linear regression y = β0 + β1·x (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Normal PDF: (1/σ√2π) exp(-(x-μ)²/2σ²)", "t = (x̄ - μ) / (s/√n)", "R² = 1 - (SS_res / SS_tot)", "Poisson: P(X=k) = (λ^k e^-λ)/k!"],
+            repeated: [
+              { q: "Derive OLS regression parameters & solve a Chi-Square / t-test numerical.", marks: "15M", freq: "Sure-Shot 15M" },
+              { q: "Explain Type-I vs Type-II error, p-value & Central Limit Theorem.", marks: "5M", freq: "Asked 6x" }
+            ]
+          }
+        }
+      ],
+      5: [
+        SUBJECT_CATALOG[5][0], // Operating Systems
+        SUBJECT_CATALOG[6][0], // DBMS
+        SUBJECT_CATALOG[6][2], // Artificial Intelligence
+        {
+          code: "PEC-DS501", name: "Data Mining & Data Warehousing", credits: 3,
+          modules: [
+            { title: "Module 1: Data Warehouse & OLAP Architecture", topics: ["OLTP vs OLAP Systems, ETL Pipeline", "Star Schema, Snowflake Schema & Fact Constellation", "OLAP Operations: Roll-up, Drill-down, Slice, Dice & Pivot"] },
+            { title: "Module 2: Association Rule Mining", topics: ["Support, Confidence & Lift Metrics", "Apriori Algorithm (Join & Prune Steps) & FP-Growth Tree"] },
+            { title: "Module 3: Classification & Clustering", topics: ["Decision Trees (ID3, Information Gain, Entropy & Gini Index)", "K-Means, Hierarchical (Agglomerative) & DBSCAN Clustering"] }
+          ],
+          notes: [
+            { module: "Module 2: Association Rules", content: "Support(A→B) = P(A ∪ B). Confidence(A→B) = P(B|A) = Support(A ∪ B) / Support(A). Lift = Confidence(A→B) / Support(B).", formula: "Lift(A→B) = Support(A∪B) / [Support(A)·Support(B)]" }
+          ],
+          mcqs: [
+            { mod: 1, q: "Which OLAP operation moves from finer granularity to coarser granularity (e.g., city to country)?", opts: ["Drill-down", "Roll-up", "Slice", "Dice"], ans: 1, exp: "Roll-up aggregates data up a concept hierarchy." },
+            { mod: 2, q: "Apriori algorithm uses which property to prune candidate itemsets?", opts: ["All subsets of a frequent itemset must also be frequent", "All supersets are frequent", "Only 2-itemsets matter", "Euclidean distance"], ans: 0, exp: "Anti-monotonicity (Downward Closure) property of support." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Lift in Association Rule Mining.", "Compare Star and Snowflake schemas."], groupB: ["Explain OLAP operations (Roll-up, Drill-down, Slice, Dice) with diagram (5M)."], groupC: ["Apply the Apriori Algorithm on a transactional dataset (min_support = 50%) and generate strong rules (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Confidence(A→B) = Supp(A∪B)/Supp(A)", "Entropy H(S) = -Σ p_i log₂(p_i)", "Gini = 1 - Σ p_i²"],
+            repeated: [
+              { q: "Trace Apriori Algorithm step-by-step on a given transaction table.", marks: "15M", freq: "Sure-Shot Every Year" },
+              { q: "Compare Star Schema vs Snowflake Schema with diagram.", marks: "5M", freq: "Asked 6x" }
+            ]
+          }
+        }
+      ],
+      6: [
+        SUBJECT_CATALOG[6][1], // Computer Networks
+        {
+          code: "PCC-DS601", name: "Machine Learning", credits: 4,
+          modules: [
+            { title: "Module 1: Supervised Learning & Model Evaluation", topics: ["Bias-Variance Tradeoff, Overfitting, Underfitting & Cross-Validation", "Regularization: L1 (Lasso) vs L2 (Ridge) Regression", "Confusion Matrix, Precision, Recall, F1-Score & ROC-AUC Curve"] },
+            { title: "Module 2: Classification & Ensemble Learning", topics: ["Logistic Regression, Sigmoid & Gradient Descent", "Support Vector Machines (SVM), Hard/Soft Margin & Kernel Trick", "Naive Bayes, Random Forest, Bagging & Gradient Boosting (XGBoost)"] },
+            { title: "Module 3: Dimensionality Reduction & Unsupervised", topics: ["Principal Component Analysis (PCA) using Covariance Matrix & Eigenvalues", "K-Means++, Elbow Method & Silhouette Score"] }
+          ],
+          notes: [
+            { module: "Module 1: Metrics & Regularization", content: "F1-Score is the harmonic mean of Precision and Recall. L1 (Lasso) induces sparsity; L2 (Ridge) shrinks weights smoothly.", formula: "F1 = 2·(P·R)/(P+R)  |  Ridge Loss = MSE + λ Σ w_j²" }
+          ],
+          mcqs: [
+            { mod: 1, q: "Which metric is best suited for imbalanced classification datasets?", opts: ["Accuracy", "F1-Score & Precision-Recall AUC", "Mean Squared Error", "R²"], ans: 1, exp: "Accuracy can be misleading on skewed classes; F1-Score balances Precision and Recall." },
+            { mod: 2, q: "The Kernel Trick in SVM is used to:", opts: ["Reduce dataset rows", "Map non-linearly separable data into higher-dimensional space implicitly", "Eliminate bias", "Normalize labels"], ans: 1, exp: "Kernels compute inner products in high-dimensional feature space without explicit coordinate transformation." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["Define Bias-Variance Tradeoff.", "Differentiate between Bagging and Boosting."], groupB: ["Compute Accuracy, Precision, Recall & F1-Score from a given 2×2 Confusion Matrix (5M)."], groupC: ["Explain Support Vector Machine (SVM) hyperplane optimization and Kernel Trick, plus PCA steps (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["Precision = TP/(TP+FP)", "Recall = TP/(TP+FN)", "F1 = 2PR/(P+R)", "SVM Margin = 2 / ||w||"],
+            repeated: [
+              { q: "Explain Bias-Variance Tradeoff & L1/L2 Regularization.", marks: "15M", freq: "Sure-Shot 15M" },
+              { q: "Calculate Confusion Matrix metrics (Precision, Recall, F1).", marks: "5M", freq: "Asked 6x" }
+            ]
+          }
+        },
+        {
+          code: "PCC-DS602", name: "Big Data Analytics", credits: 4,
+          modules: [
+            { title: "Module 1: Big Data & Hadoop Ecosystem", topics: ["5Vs of Big Data (Volume, Velocity, Variety, Veracity, Value)", "HDFS Architecture (NameNode, Secondary NameNode, DataNode, Block Replication)"] },
+            { title: "Module 2: MapReduce & Apache Spark", topics: ["MapReduce Execution Flow (Map, Combiner, Shuffle & Sort, Reduce)", "Apache Spark RDDs, Transformations vs Actions, Spark SQL & DataFrames"] },
+            { title: "Module 3: NoSQL & Distributed Stores", topics: ["CAP Theorem & BASE Properties", "NoSQL Types (Key-Value, Document, Column-Family, Graph — MongoDB/Cassandra)"] }
+          ],
+          notes: [
+            { module: "Module 3: CAP Theorem", content: "Brewer's CAP Theorem states a distributed data store can simultaneously provide at most two of: Consistency (C), Availability (A), and Partition Tolerance (P).", formula: "HDFS Default Block Size = 128 MB  |  Replication Factor = 3" }
+          ],
+          mcqs: [
+            { mod: 1, q: "In HDFS, which daemon manages the file system namespace and block metadata?", opts: ["DataNode", "NameNode", "TaskTracker", "NodeManager"], ans: 1, exp: "NameNode is the master node storing metadata and block locations." }
+          ],
+          pyqs: [
+            { year: "2024", groupA: ["State CAP Theorem.", "List the 5Vs of Big Data."], groupB: ["Compare Hadoop MapReduce and Apache Spark (5M)."], groupC: ["Explain HDFS Architecture (NameNode, Secondary NameNode, DataNode) and trace WordCount in MapReduce (15M)."] }
+          ],
+          cheatSheet: {
+            formulas: ["CAP: Consistency, Availability, Partition Tolerance", "Spark: Lazy Evaluation via DAG"],
+            repeated: [
+              { q: "Explain HDFS Architecture & MapReduce WordCount execution flow.", marks: "15M", freq: "Sure-Shot 15M" }
+            ]
+          }
+        }
+      ],
+      7: [
+        {
+          code: "PCC-DS701", name: "Deep Learning & Neural Networks", credits: 4,
+          modules: [
+            { title: "Module 1: Neural Networks & Backpropagation", topics: ["Perceptron, MLP & Activation Functions (ReLU, Leaky ReLU, Sigmoid, Softmax)", "Backpropagation, Vanishing/Exploding Gradients, Dropout & Adam Optimizer"] },
+            { title: "Module 2: CNN, RNN & Transformers", topics: ["Convolutional Neural Networks (Conv2D, Pooling, Stride, Padding)", "RNN, LSTM, GRU & Transformer Self-Attention Mechanism"] }
+          ],
+          notes: [{ module: "Module 1: Backpropagation", content: "ReLU f(x) = max(0, x) mitigates the vanishing gradient problem compared to Sigmoid.", formula: "Output Size = ⌊(W - F + 2P)/S⌋ + 1" }],
+          mcqs: [{ mod: 1, q: "Which activation function outputs a probability distribution over multi-class outputs?", opts: ["ReLU", "Softmax", "Tanh", "Linear"], ans: 1, exp: "Softmax normalizes logits into probabilities summing to 1." }],
+          pyqs: [{ year: "2024", groupA: ["What is vanishing gradient problem?"], groupB: ["Compare Sigmoid, Tanh, and ReLU activation functions (5M)."], groupC: ["Explain CNN architecture (Convolution, Pooling, FC layers) and derive Backpropagation weight updates (15M)."] }],
+          cheatSheet: {
+            formulas: ["ReLU(x) = max(0, x)", "Conv Output = ⌊(W - F + 2P)/S⌋ + 1"],
+            repeated: [{ q: "Explain CNN architecture & Backpropagation algorithm.", marks: "15M", freq: "Sure-Shot 15M" }]
+          }
+        },
+        {
+          code: "PEC-DS701", name: "Natural Language Processing (NLP)", credits: 3,
+          modules: [
+            { title: "Module 1: Text Preprocessing & Embeddings", topics: ["Tokenization, Stemming, Lemmatization, POS Tagging & NER", "Bag-of-Words, TF-IDF, Word2Vec (CBOW & Skip-Gram) & GloVe"] },
+            { title: "Module 2: Language Models & Sequence-to-Sequence", topics: ["N-gram Language Models & Perplexity", "Attention Mechanism, BERT & LLM Fine-Tuning Basics"] }
+          ],
+          notes: [{ module: "Module 1: TF-IDF", content: "TF-IDF(t, d) = TF(t, d) × log(N / DF(t)), highlighting terms frequent in a document but rare across the corpus.", formula: "TF-IDF(t,d) = TF(t,d) · log(N / DF(t))" }],
+          mcqs: [{ mod: 1, q: "Which word embedding architecture predicts surrounding context words from a given target word?", opts: ["CBOW", "Skip-Gram", "TF-IDF", "One-Hot"], ans: 1, exp: "Skip-Gram predicts context words given the center word." }],
+          pyqs: [{ year: "2024", groupA: ["Differentiate between Stemming and Lemmatization."], groupB: ["Compute TF-IDF scores for a sample corpus (5M)."], groupC: ["Explain Word2Vec (CBOW & Skip-Gram) and Transformer Self-Attention architecture (15M)."] }],
+          cheatSheet: {
+            formulas: ["TF-IDF = TF · log(N/DF)", "Attention(Q,K,V) = softmax(QK^T / √d_k) V"],
+            repeated: [{ q: "Explain Word2Vec (CBOW vs Skip-Gram) & TF-IDF.", marks: "15M", freq: "Asked 5x" }]
+          }
+        }
+      ],
+      8: [
+        {
+          code: "OEC-DS801", name: "Time Series Analysis & Forecasting", credits: 3,
+          modules: [
+            { title: "Module 1: Stationarity & ARIMA Models", topics: ["Trend, Seasonality, Cyclicity & Stationarity (Augmented Dickey-Fuller Test)", "ACF, PACF, AR(p), MA(q), ARMA & ARIMA(p,d,q) Forecasting Models"] }
+          ],
+          notes: [{ module: "Module 1: ARIMA", content: "In ARIMA(p, d, q): p = autoregressive lags, d = differencing order for stationarity, q = moving average lags.", formula: "ARIMA(p, d, q)  |  MAPE = (100/n) Σ |(y_t - ŷ_t)/y_t|" }],
+          mcqs: [{ mod: 1, q: "In ARIMA(p, d, q), what does 'd' represent?", opts: ["Degree of differencing", "Depth of tree", "Decay rate", "Dimension"], ans: 0, exp: "'d' is the number of non-seasonal differences needed for stationarity." }],
+          pyqs: [{ year: "2024", groupA: ["Define weak stationarity."], groupB: ["Explain components of a Time Series (5M)."], groupC: ["Explain AR, MA, and ARIMA(p,d,q) models with ACF and PACF identification rules (15M)."] }],
+          cheatSheet: {
+            formulas: ["ARIMA(p, d, q)", "ADF Test p < 0.05 ⇒ Stationary"],
+            repeated: [{ q: "Explain ARIMA(p,d,q) modeling & ACF/PACF plots.", marks: "15M", freq: "Asked 5x" }]
+          }
+        }
+      ]
+    };
+
+    // Helper to resolve subjects by College (Narula NiT R23 vs MAKAUT) and Branch (CSE Data Science, etc.)
+    function getSubjectsFor(branchId, sem, collegeId = "nit") {
+      const isNit = collegeId === "nit";
+      if (branchId === "DS") {
+        const rawList = sem >= 3 ? (DS_CATALOG[sem] || DS_CATALOG[3]) : SUBJECT_CATALOG[sem];
+        return rawList.map((sub) => ({
+          ...sub,
+          code: isNit ? `NiT-R23-${sub.code}` : sub.code,
+          collegeBadge: isNit ? "Narula (NiT) Autonomous R23" : "MAKAUT Official"
+        }));
+      }
+      const base = SUBJECT_CATALOG[sem] || SUBJECT_CATALOG[3];
+      return base.map((sub, idx) => ({
+        ...sub,
+        code: isNit
+          ? `NiT-R23-${branchId === "CSE" || sem <= 2 ? sub.code : sub.code.replace("CS", branchId.slice(0, 2))}`
+          : (branchId === "CSE" || sem <= 2 ? sub.code : sub.code.replace("CS", branchId.slice(0, 2))),
+        name: branchId === "CSE" || sem <= 2 || idx !== 0 ? sub.name : `${branchId} Core: ${sub.name}`,
+        collegeBadge: isNit ? "Narula (NiT) Autonomous R23" : "MAKAUT Official"
+      }));
+    }
+
+    function App() {
+      const [darkMode, setDarkMode] = useState(false);
+      const [selectedCollege, setSelectedCollege] = useState(COLLEGES[0]); // Default: Narula (NiT)
+      const [selectedBranch, setSelectedBranch] = useState(null);
+      const [selectedSem, setSelectedSem] = useState(null);
+      const [selectedSubject, setSelectedSubject] = useState(null);
+      const [activeTab, setActiveTab] = useState("syllabus");
+      const [searchQuery, setSearchQuery] = useState("");
+
+      // Persistent progress states
+      const [completedTopics, setCompletedTopics] = useState(() => JSON.parse(localStorage.getItem("mk_topics") || "{}"));
+      const [revisedFormulas, setRevisedFormulas] = useState(() => JSON.parse(localStorage.getItem("mk_revised") || "{}"));
+      const [bookmarks, setBookmarks] = useState(() => JSON.parse(localStorage.getItem("mk_bookmarks") || "[]"));
+
+      // Practice MCQ states
+      const [mcqModFilter, setMcqModFilter] = useState("all");
+      const [mcqAnswers, setMcqAnswers] = useState({});
+
+      // CBT Mock Test states
+      const [mockMode, setMockMode] = useState(null);
+      const [mockIdx, setMockIdx] = useState(0);
+      const [mockResponses, setMockResponses] = useState({});
+      const [mockMarked, setMockMarked] = useState({});
+      const [mockTimeLeft, setMockTimeLeft] = useState(900);
+      const [mockSubmitted, setMockSubmitted] = useState(false);
+
+      // PYQ Year state
+      const [pyqYear, setPyqYear] = useState("2024");
+
+      useEffect(() => { localStorage.setItem("mk_topics", JSON.stringify(completedTopics)); }, [completedTopics]);
+      useEffect(() => { localStorage.setItem("mk_revised", JSON.stringify(revisedFormulas)); }, [revisedFormulas]);
+      useEffect(() => { localStorage.setItem("mk_bookmarks", JSON.stringify(bookmarks)); }, [bookmarks]);
+
+      useEffect(() => {
+        if (!mockMode || mockSubmitted) return;
+        const timer = setInterval(() => {
+          setMockTimeLeft((t) => {
+            if (t <= 1) {
+              setMockSubmitted(true);
+              return 0;
+            }
+            return t - 1;
+          });
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [mockMode, mockSubmitted]);
+
+      const toggleTopic = (key) => {
+        setCompletedTopics((prev) => ({ ...prev, [key]: !prev[key] }));
+      };
+
+      const startMockTest = (title, questions, minutes = 15) => {
+        setMockMode({ title, questions });
+        setMockIdx(0);
+        setMockResponses({});
+        setMockMarked({});
+        setMockTimeLeft(minutes * 60);
+        setMockSubmitted(false);
+      };
+
+      const startFullSemesterMock = (branchId, sem) => {
+        const subs = getSubjectsFor(branchId, sem, selectedCollege.id);
+        const combined = [];
+        subs.forEach((s) => {
+          s.mcqs.forEach((m) => {
+            combined.push({ ...m, subjectName: s.name, subjectCode: s.code });
+          });
+        });
+        startMockTest(`${selectedCollege.short} • ${branchId} Sem-${sem} Full Syllabus Grand Mock Test`, combined, 30);
+      };
+
+      // Global Search across all semesters (including CSE Data Science)
+      const searchResults = useMemo(() => {
+        if (!searchQuery.trim()) return [];
+        const q = searchQuery.toLowerCase();
+        const res = [];
+        for (let s = 1; s <= 8; s++) {
+          const subs = getSubjectsFor(selectedBranch || "DS", s, selectedCollege.id);
+          subs.forEach((sub) => {
+            if (sub.name.toLowerCase().includes(q) || sub.code.toLowerCase().includes(q)) {
+              res.push({ sem: s, sub });
+            }
+          });
+        }
+        return res;
+      }, [searchQuery, selectedBranch, selectedCollege.id]);
+
+      const totalCompletedCount = Object.values(completedTopics).filter(Boolean).length;
+
+      const formatTime = (sec) => {
+        const m = Math.floor(sec / 60).toString().padStart(2, "0");
+        const s = (sec % 60).toString().padStart(2, "0");
+        return `${m}:${s}`;
+      };
+
+      return (
+        <div className={darkMode ? "min-h-screen bg-slate-950 text-slate-100" : "min-h-screen bg-slate-50 text-slate-900"}>
+          {/* TOP NAVBAR */}
+          <header className={`sticky top-0 z-40 border-b backdrop-blur-md ${darkMode ? "bg-slate-900/90 border-slate-800" : "bg-white/90 border-slate-200"}`}>
+            <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div
+                onClick={() => { setSelectedBranch(null); setSelectedSem(null); setSelectedSubject(null); setMockMode(null); }}
+                className="flex items-center gap-2.5 cursor-pointer group"
+              >
+                <MakautCrest className="w-9 h-9 transition-transform group-hover:scale-105" />
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                      MAKAUT PrepHub
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/30">
+                      NiT + B.TECH
+                    </span>
+                  </div>
+                  <p className="text-[11px] opacity-70">CSE Data Science • Syllabus • Notes • PYQs</p>
+                </div>
+              </div>
+
+              {/* Search Bar */}
+              <div className="relative flex-1 max-w-md min-w-[200px]">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search subject (e.g. PCC-DS301, Machine Learning, DBMS)..."
+                  className={`w-full pl-9 pr-4 py-2 text-sm rounded-xl border outline-none transition ${
+                    darkMode ? "bg-slate-800 border-slate-700 focus:border-blue-500" : "bg-slate-100 border-slate-200 focus:bg-white focus:border-blue-600"
+                  }`}
+                />
+                <span className="absolute left-3 top-2.5 text-sm opacity-60">🔍</span>
+                {searchResults.length > 0 && (
+                  <div className={`absolute left-0 right-0 mt-1.5 rounded-xl border shadow-xl max-h-64 overflow-y-auto z-50 ${darkMode ? "bg-slate-900 border-slate-700" : "bg-white border-slate-200"}`}>
+                    {searchResults.map(({ sem, sub }) => (
+                      <button
+                        key={`${sem}-${sub.code}`}
+                        onClick={() => {
+                          setSelectedBranch(selectedBranch || "DS");
+                          setSelectedSem(sem);
+                          setSelectedSubject(sub);
+                          setActiveTab("syllabus");
+                          setSearchQuery("");
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-sm flex items-center justify-between border-b last:border-none ${darkMode ? "border-slate-800 hover:bg-slate-800" : "border-slate-100 hover:bg-blue-50"}`}
+                      >
+                        <div>
+                          <div className="font-semibold">{sub.name}</div>
+                          <div className="text-xs opacity-65">{sub.code} • Semester {sem}</div>
+                        </div>
+                        <span className="text-xs font-bold text-blue-600">Open →</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Creator Badge + Progress + Theme */}
+              <div className="flex items-center gap-2.5">
+                <a
+                  href="https://www.linkedin.com/in/vivek-kumar-451a4a428?utm_source=share_via&utm_content=profile&utm_medium=member_android"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-semibold shadow-sm hover:opacity-95 transition"
+                >
+                  <span>Made by Vivek Kumar Barnwal</span>
+                  <span className="bg-white/20 px-1.5 py-0.5 rounded text-[10px]">in</span>
+                </a>
+                <div className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${darkMode ? "bg-slate-800 border-slate-700 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700"}`}>
+                  ✓ {totalCompletedCount} Done
+                </div>
+                <button
+                  onClick={() => setDarkMode(!darkMode)}
+                  className={`p-2 rounded-xl border text-sm ${darkMode ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
+                  title="Toggle Dark/Light Mode"
+                >
+                  {darkMode ? "☀️" : "🌙"}
+                </button>
+              </div>
+            </div>
+
+            {/* BREADCRUMB BAR */}
+            <div className={`border-t px-4 py-2 text-xs ${darkMode ? "bg-slate-900/60 border-slate-800" : "bg-slate-100/80 border-slate-200"}`}>
+              <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap font-medium">
+                  <button onClick={() => { setSelectedBranch(null); setSelectedSem(null); setSelectedSubject(null); setMockMode(null); }} className="text-blue-600 hover:underline font-semibold flex items-center gap-1">
+                    <MakautCrest className="w-4 h-4" /> Home
+                  </button>
+                  <span>/</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600/10 text-blue-600 font-semibold">
+                    <CollegeCrest type={selectedCollege.id} className="w-4 h-4" /> {selectedCollege.short}
+                  </span>
+                  {selectedBranch && (
+                    <>
+                      <span>/</span>
+                      <button onClick={() => { setSelectedSem(null); setSelectedSubject(null); setMockMode(null); }} className="text-blue-600 hover:underline font-semibold">
+                        {selectedBranch === "DS" ? "CSE (Data Science)" : selectedBranch}
+                      </button>
+                    </>
+                  )}
+                  {selectedSem && (
+                    <>
+                      <span>/</span>
+                      <button onClick={() => { setSelectedSubject(null); setMockMode(null); }} className="text-blue-600 hover:underline font-semibold">
+                        Semester {selectedSem}
+                      </button>
+                    </>
+                  )}
+                  {selectedSubject && (
+                    <>
+                      <span>/</span>
+                      <span className="font-bold">{selectedSubject.code}: {selectedSubject.name}</span>
+                    </>
+                  )}
+                </div>
+                <div className="text-[11px] opacity-75">
+                  Active Portal: <strong>{selectedCollege.name}</strong>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN CONTENT */}
+          <main className="max-w-7xl mx-auto px-4 py-6">
+            {mockMode ? (
+              /* CBT MOCK TEST VIEW */
+              <div className={`rounded-2xl border p-6 shadow-lg ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-blue-600">MAKAUT / NiT CBT Exam Simulator</span>
+                    <h2 className="text-xl font-extrabold">{mockMode.title}</h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="px-4 py-2 rounded-xl bg-rose-500/10 text-rose-600 font-mono font-bold text-base border border-rose-500/30">
+                      ⏱ {formatTime(mockTimeLeft)}
+                    </div>
+                    <button onClick={() => setMockMode(null)} className="px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                      Exit Test
+                    </button>
+                  </div>
+                </div>
+
+                {mockSubmitted ? (
+                  <div className="py-6 space-y-6">
+                    {(() => {
+                      let score = 0;
+                      mockMode.questions.forEach((q, i) => {
+                        if (mockResponses[i] === q.ans) score++;
+                      });
+                      const pct = Math.round((score / mockMode.questions.length) * 100);
+                      return (
+                        <div className="text-center p-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+                          <div className="text-sm uppercase tracking-wider opacity-85 font-semibold">Test Completed</div>
+                          <div className="text-4xl font-extrabold my-2">{score} / {mockMode.questions.length} ({pct}%)</div>
+                          <p className="text-sm opacity-90">{pct >= 70 ? "Excellent! You are Exam Ready." : "Review the explanations below and revise the Cheat Sheet."}</p>
+                        </div>
+                      );
+                    })()}
+                    <div className="space-y-4">
+                      {mockMode.questions.map((q, i) => {
+                        const userAns = mockResponses[i];
+                        const isCorrect = userAns === q.ans;
+                        return (
+                          <div key={i} className={`p-4 rounded-xl border ${isCorrect ? "border-emerald-500/40 bg-emerald-500/5" : "border-rose-500/40 bg-rose-500/5"}`}>
+                            {q.subjectName && <span className="text-[11px] font-bold text-blue-600 uppercase">{q.subjectCode} • {q.subjectName}</span>}
+                            <p className="font-bold mt-1">Q{i + 1}. {q.q}</p>
+                            <p className="text-sm mt-1">Your Answer: <strong>{userAns !== undefined ? q.opts[userAns] : "Not Attempted"}</strong> | Correct: <strong className="text-emerald-600">{q.opts[q.ans]}</strong></p>
+                            <p className="text-xs mt-1.5 opacity-80">💡 {q.exp}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-6">
+                    <div className="lg:col-span-2 space-y-4">
+                      {(() => {
+                        const curQ = mockMode.questions[mockIdx];
+                        return (
+                          <>
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-600/10 text-blue-600">
+                                Question {mockIdx + 1} of {mockMode.questions.length} {curQ.subjectCode ? `• ${curQ.subjectCode}` : ""}
+                              </span>
+                              <button
+                                onClick={() => setMockMarked((p) => ({ ...p, [mockIdx]: !p[mockIdx] }))}
+                                className="text-xs font-semibold px-3 py-1 rounded-lg border border-amber-500/40 text-amber-600"
+                              >
+                                {mockMarked[mockIdx] ? "★ Marked for Review" : "☆ Mark for Review"}
+                              </button>
+                            </div>
+                            <h3 className="text-lg font-bold">{curQ.q}</h3>
+                            <div className="space-y-2.5">
+                              {curQ.opts.map((opt, oi) => (
+                                <button
+                                  key={oi}
+                                  onClick={() => setMockResponses((p) => ({ ...p, [mockIdx]: oi }))}
+                                  className={`w-full text-left p-3.5 rounded-xl border font-medium transition flex items-center gap-3 ${
+                                    mockResponses[mockIdx] === oi
+                                      ? "border-blue-600 bg-blue-600/10 text-blue-600 font-bold"
+                                      : darkMode ? "border-slate-800 hover:bg-slate-800" : "border-slate-200 hover:bg-slate-50"
+                                  }`}
+                                >
+                                  <span className="w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold">{String.fromCharCode(65 + oi)}</span>
+                                  {opt}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex items-center justify-between pt-4">
+                              <button
+                                disabled={mockIdx === 0}
+                                onClick={() => setMockIdx((i) => i - 1)}
+                                className="px-4 py-2 rounded-xl border text-sm font-semibold disabled:opacity-40"
+                              >
+                                ← Previous
+                              </button>
+                              {mockIdx < mockMode.questions.length - 1 ? (
+                                <button
+                                  onClick={() => setMockIdx((i) => i + 1)}
+                                  className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold"
+                                >
+                                  Save & Next →
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => setMockSubmitted(true)}
+                                  className="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold"
+                                >
+                                  Submit Final Test ✓
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    <div className={`p-4 rounded-xl border ${darkMode ? "bg-slate-950 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
+                      <h4 className="text-xs font-bold uppercase tracking-wider opacity-70 mb-3">Question Palette</h4>
+                      <div className="grid grid-cols-5 gap-2">
+                        {mockMode.questions.map((_, i) => {
+                          let cls = "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+                          if (mockMarked[i]) cls = "bg-amber-500 text-white";
+                          else if (mockResponses[i] !== undefined) cls = "bg-emerald-600 text-white";
+                          if (i === mockIdx) cls += " ring-2 ring-blue-500";
+                          return (
+                            <button key={i} onClick={() => setMockIdx(i)} className={`h-9 rounded-lg text-xs font-bold ${cls}`}>
+                              {i + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        onClick={() => setMockSubmitted(true)}
+                        className="w-full mt-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
+                      >
+                        Submit Exam Now
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : !selectedBranch ? (
+              /* SCREEN 1: HERO + NARULA & MAKAUT PORTALS + BRANCH SELECTION */
+              <div className="space-y-8">
+                {/* Hero Banner */}
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-6 md:p-8 shadow-xl border border-blue-500/20">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="space-y-3 max-w-2xl">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-blue-200">
+                        <MakautCrest className="w-5 h-5" />
+                        <span>MAKAUT & Narula Institute of Technology (NiT) B.Tech Portal</span>
+                      </div>
+                      <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight leading-tight">
+                        Complete B.Tech & CSE (Data Science) PrepHub
+                      </h1>
+                      <p className="text-sm md:text-base text-blue-100/85">
+                        Dedicated <strong>Narula Institute of Technology (NiT R23)</strong> & <strong>MAKAUT</strong> syllabus modules, study notes, one-night cheat sheets, PYQs, and full-semester mock tests.
+                      </p>
+                      <div className="pt-1 flex flex-wrap gap-2.5">
+                        <button
+                          onClick={() => { setSelectedCollege(COLLEGES[0]); setSelectedBranch("DS"); }}
+                          className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-md transition"
+                        >
+                          🚀 Quick Open: Narula (NiT) CSE Data Science →
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Creator Card */}
+                    <div className="shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-4 text-left space-y-2 max-w-xs">
+                      <div className="text-[10px] uppercase tracking-widest text-amber-300 font-bold">Made By</div>
+                      <div className="text-lg font-extrabold text-white">Vivek Kumar Barnwal</div>
+                      <p className="text-xs text-blue-100/80">B.Tech CSE • Narula Institute of Technology</p>
+                      <a
+                        href="https://www.linkedin.com/in/vivek-kumar-451a4a428?utm_source=share_via&utm_content=profile&utm_medium=member_android"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-bold transition shadow-md w-full justify-center"
+                      >
+                        <span>Connect on LinkedIn</span>
+                        <span>↗</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 1: COLLEGE-WISE DEDICATED SECTIONS */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-lg font-extrabold flex items-center gap-2">
+                      <MakautCrest className="w-6 h-6" />
+                      <span>Step 1: Select Your MAKAUT Affiliated College Section</span>
+                    </h2>
+                    <span className="text-xs font-semibold text-blue-600">Selected: {selectedCollege.short}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    {COLLEGES.map((col) => {
+                      const active = selectedCollege.id === col.id;
+                      return (
+                        <button
+                          key={col.id}
+                          onClick={() => setSelectedCollege(col)}
+                          className={`text-left p-4 rounded-2xl border transition flex items-start gap-3.5 ${
+                            active
+                              ? "border-blue-600 bg-blue-600/10 ring-2 ring-blue-600/30 shadow-md"
+                              : darkMode
+                              ? "bg-slate-900 border-slate-800 hover:border-slate-700"
+                              : "bg-white border-slate-200 hover:border-blue-300 shadow-sm"
+                          }`}
+                        >
+                          <CollegeCrest type={col.id} className="w-11 h-11 shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm truncate flex items-center gap-1.5">
+                              <span>{col.short}</span>
+                              {col.id === "nit" && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 font-extrabold">FEATURED</span>}
+                            </div>
+                            <div className="text-[11px] opacity-70 truncate">{col.location}</div>
+                            <div className="mt-1.5 inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600">
+                              {active ? "✓ Active Portal" : "Switch Portal"}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* SECTION 2: B.TECH BRANCH GRID */}
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 className="text-lg font-extrabold flex items-center gap-2">
+                      <CollegeCrest type={selectedCollege.id} className="w-6 h-6" />
+                      <span>Step 2: Choose Your B.Tech Branch ({selectedCollege.short})</span>
+                    </h2>
+                    <span className="text-xs opacity-70">{selectedCollege.examNote}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {BRANCHES.map((b) => (
+                      <button
+                        key={b.id}
+                        onClick={() => setSelectedBranch(b.id)}
+                        className={`group text-left p-5 rounded-2xl border transition hover:-translate-y-0.5 shadow-sm ${
+                          b.id === "DS"
+                            ? "border-emerald-500/60 ring-1 ring-emerald-500/30 " + (darkMode ? "bg-slate-900" : "bg-emerald-50/30")
+                            : darkMode ? "bg-slate-900 border-slate-800 hover:border-blue-500" : "bg-white border-slate-200 hover:border-blue-500"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-3">
+                          <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${b.color} text-white font-extrabold flex items-center justify-center text-xs shadow-md`}>
+                            {b.id}
+                          </div>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${b.id === "DS" ? "bg-emerald-500/15 text-emerald-600" : "bg-blue-500/10 text-blue-600"}`}>
+                            {b.badge}
+                          </span>
+                        </div>
+                        <div className="font-extrabold text-base group-hover:text-blue-600 transition">{b.code}</div>
+                        <div className="text-xs opacity-70 mt-0.5">{b.name}</div>
+                        <div className="mt-4 text-xs font-bold text-blue-600 flex items-center justify-between">
+                          <span>Sem 1 to 8</span>
+                          <span>Open Syllabus →</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : !selectedSem ? (
+              /* SCREEN 2: SEMESTER 1 TO 8 SELECTION */
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <CollegeCrest type={selectedCollege.id} className="w-7 h-7" />
+                      <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">{selectedCollege.name}</span>
+                    </div>
+                    <h2 className="text-2xl font-extrabold mt-1">
+                      B.Tech {selectedBranch === "DS" ? "CSE (Data Science)" : selectedBranch} — Select Semester
+                    </h2>
+                  </div>
+                  <button onClick={() => setSelectedBranch(null)} className="px-4 py-2 rounded-xl border text-xs font-bold">
+                    ← Change Branch / College
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => {
+                    const subs = getSubjectsFor(selectedBranch, sem, selectedCollege.id);
+                    let totalT = 0, doneT = 0;
+                    subs.forEach((sub) => {
+                      sub.modules.forEach((m, mi) => {
+                        m.topics.forEach((_, ti) => {
+                          totalT++;
+                          if (completedTopics[`${selectedCollege.id}-${selectedBranch}-${sem}-${sub.code}-${mi}-${ti}`]) doneT++;
+                        });
+                      });
+                    });
+                    const pct = totalT ? Math.round((doneT / totalT) * 100) : 0;
+                    return (
+                      <div
+                        key={sem}
+                        className={`p-5 rounded-2xl border flex flex-col justify-between transition hover:border-blue-500 shadow-sm ${
+                          darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="px-3 py-1 rounded-xl bg-blue-600 text-white font-extrabold text-sm">
+                              SEM {sem}
+                            </span>
+                            <span className="text-xs font-bold opacity-70">{subs.length} Subjects</span>
+                          </div>
+                          <h3 className="font-bold text-base">Semester {sem}</h3>
+                          <p className="text-xs opacity-70 mt-1 line-clamp-2">{subs.map((s) => s.name).join(", ")}</p>
+                        </div>
+
+                        <div className="mt-4 space-y-3">
+                          <div>
+                            <div className="flex justify-between text-[11px] font-semibold mb-1">
+                              <span>Syllabus Progress</span>
+                              <span>{pct}%</span>
+                            </div>
+                            <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                              <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => setSelectedSem(sem)}
+                              className="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                            >
+                              Open Subjects →
+                            </button>
+                            <button
+                              onClick={() => startFullSemesterMock(selectedBranch, sem)}
+                              title="Full Semester Grand Mock Test"
+                              className="px-3 py-2 rounded-xl bg-amber-500/15 text-amber-600 border border-amber-500/30 text-xs font-bold hover:bg-amber-500/25"
+                            >
+                              Full Test
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : !selectedSubject ? (
+              /* SCREEN 3: SUBJECT LIST + FULL-SEMESTER GRAND TEST BANNER */
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 text-white shadow-md">
+                  <div className="flex items-center gap-3.5">
+                    <CollegeCrest type={selectedCollege.id} className="w-12 h-12" />
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-blue-200">{selectedCollege.name}</div>
+                      <h2 className="text-2xl font-extrabold">
+                        {selectedBranch === "DS" ? "CSE (Data Science)" : selectedBranch} • Semester {selectedSem}
+                      </h2>
+                      <p className="text-xs text-blue-100 mt-0.5">{selectedCollege.examNote}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      onClick={() => startFullSemesterMock(selectedBranch, selectedSem)}
+                      className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-md"
+                    >
+                      🎯 Take Full Semester {selectedSem} Grand Mock Test
+                    </button>
+                    <button
+                      onClick={() => setSelectedSem(null)}
+                      className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs"
+                    >
+                      ← All Semesters
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {getSubjectsFor(selectedBranch, selectedSem, selectedCollege.id).map((sub) => (
+                    <div
+                      key={sub.code}
+                      onClick={() => { setSelectedSubject(sub); setActiveTab("syllabus"); setMcqModFilter("all"); setMcqAnswers({}); }}
+                      className={`cursor-pointer p-5 rounded-2xl border transition hover:-translate-y-0.5 hover:border-blue-500 shadow-sm ${
+                        darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="px-2.5 py-1 rounded-lg bg-blue-600/10 text-blue-600 font-mono text-xs font-extrabold">
+                          {sub.code}
+                        </span>
+                        <span className="text-xs font-semibold opacity-70">{sub.credits} Credits</span>
+                      </div>
+                      <h3 className="text-lg font-extrabold">{sub.name}</h3>
+                      <p className="text-xs opacity-70 mt-1">{sub.modules.length} Modules • {sub.mcqs.length} Practice MCQs • PYQs</p>
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600">{sub.collegeBadge}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-600">⚡ Cheat Sheet</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              /* SCREEN 4: DEDICATED SUBJECT LEARNING WORKSPACE (6 TABS) */
+              <div className="space-y-6">
+                <div className={`p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-4 ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-bold text-blue-600">
+                      <span>{selectedCollege.short}</span>
+                      <span>•</span>
+                      <span>{selectedBranch === "DS" ? "CSE (Data Science)" : selectedBranch} Sem {selectedSem}</span>
+                      <span>•</span>
+                      <span className="font-mono">{selectedSubject.code}</span>
+                    </div>
+                    <h2 className="text-2xl font-extrabold mt-0.5">{selectedSubject.name}</h2>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => startMockTest(`${selectedSubject.code}: ${selectedSubject.name} Mock Test`, selectedSubject.mcqs, 15)}
+                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+                    >
+                      ⏱ Start Subject CBT Test
+                    </button>
+                    <button
+                      onClick={() => setSelectedSubject(null)}
+                      className="px-3.5 py-2 rounded-xl border text-xs font-bold"
+                    >
+                      ← Back to Subjects
+                    </button>
+                  </div>
+                </div>
+
+                {/* 6 LEARNING TABS */}
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { id: "syllabus", label: "📋 Syllabus Tracker" },
+                    { id: "notes", label: "📖 Study Notes" },
+                    { id: "practice", label: "🎯 Chapter-Wise Practice" },
+                    { id: "mock", label: "🖥️ Subject Mock Test" },
+                    { id: "pyq", label: "📜 PYQ Test Series" },
+                    { id: "cheatsheet", label: "⚡ Quick Revision Cheat Sheet" }
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
+                        activeTab === tab.id
+                          ? "bg-blue-600 text-white shadow-md"
+                          : darkMode
+                          ? "bg-slate-900 border border-slate-800 hover:bg-slate-800"
+                          : "bg-white border border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* TAB 1: SYLLABUS TRACKER */}
+                {activeTab === "syllabus" && (
+                  <div className="space-y-4">
+                    {selectedSubject.modules.map((mod, mi) => (
+                      <div key={mi} className={`p-5 rounded-2xl border ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="font-extrabold text-base text-blue-600">{mod.title}</h3>
+                          <button onClick={() => setActiveTab("notes")} className="text-xs font-bold underline opacity-80">
+                            Read Module Notes →
+                          </button>
+                        </div>
+                        <div className="space-y-2">
+                          {mod.topics.map((topic, ti) => {
+                            const key = `${selectedCollege.id}-${selectedBranch}-${selectedSem}-${selectedSubject.code}-${mi}-${ti}`;
+                            const checked = !!completedTopics[key];
+                            return (
+                              <label
+                                key={ti}
+                                className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                                  checked
+                                    ? "border-emerald-500/40 bg-emerald-500/10"
+                                    : darkMode ? "border-slate-800 hover:bg-slate-800/60" : "border-slate-100 hover:bg-slate-50"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleTopic(key)}
+                                  className="w-4 h-4 accent-emerald-600"
+                                />
+                                <span className={`text-sm font-medium ${checked ? "line-through opacity-75" : ""}`}>{topic}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* TAB 2: STUDY NOTES */}
+                {activeTab === "notes" && (
+                  <div className="space-y-4">
+                    {selectedSubject.notes.map((n, idx) => {
+                      const bKey = `${selectedSubject.code}-${idx}`;
+                      const isSaved = bookmarks.includes(bKey);
+                      return (
+                        <div key={idx} className={`p-6 rounded-2xl border space-y-3 ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                          <div className="flex items-center justify-between">
+                            <h3 className="font-extrabold text-lg text-blue-600">{n.module}</h3>
+                            <button
+                              onClick={() => setBookmarks((prev) => isSaved ? prev.filter((x) => x !== bKey) : [...prev, bKey])}
+                              className="px-3 py-1 rounded-lg border text-xs font-bold"
+                            >
+                              {isSaved ? "★ Bookmarked" : "☆ Bookmark Note"}
+                            </button>
+                          </div>
+                          <p className="text-sm leading-relaxed">{n.content}</p>
+                          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
+                            🔑 Key Formula / Syntax: {n.formula}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* TAB 3: CHAPTER-WISE PRACTICE */}
+                {activeTab === "practice" && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setMcqModFilter("all")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold ${mcqModFilter === "all" ? "bg-blue-600 text-white" : "border"}`}
+                      >
+                        All Modules
+                      </button>
+                      {[1, 2, 3, 4].map((m) => (
+                        <button
+                          key={m}
+                          onClick={() => setMcqModFilter(m)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold ${mcqModFilter === m ? "bg-blue-600 text-white" : "border"}`}
+                        >
+                          Module {m}
+                        </button>
+                      ))}
+                    </div>
+
+                    {selectedSubject.mcqs
+                      .filter((q) => mcqModFilter === "all" || q.mod === mcqModFilter)
+                      .map((q, qi) => {
+                        const chosen = mcqAnswers[qi];
+                        return (
+                          <div key={qi} className={`p-5 rounded-2xl border space-y-3 ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-600/10 text-blue-600">Module {q.mod}</span>
+                            <h4 className="font-bold text-base">Q{qi + 1}. {q.q}</h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              {q.opts.map((opt, oi) => {
+                                let style = darkMode ? "border-slate-800 hover:bg-slate-800" : "border-slate-200 hover:bg-slate-50";
+                                if (chosen !== undefined) {
+                                  if (oi === q.ans) style = "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold";
+                                  else if (oi === chosen) style = "border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold";
+                                }
+                                return (
+                                  <button
+                                    key={oi}
+                                    onClick={() => setMcqAnswers((p) => ({ ...p, [qi]: oi }))}
+                                    className={`text-left p-3 rounded-xl border text-sm transition ${style}`}
+                                  >
+                                    <strong>{String.fromCharCode(65 + oi)}.</strong> {opt}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {chosen !== undefined && (
+                              <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+                                <strong>Explanation:</strong> {q.exp}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {/* TAB 4: SUBJECT MOCK TEST */}
+                {activeTab === "mock" && (
+                  <div className={`p-8 rounded-2xl border text-center space-y-4 ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                    <div className="text-4xl">🖥️</div>
+                    <h3 className="text-xl font-extrabold">{selectedSubject.name} ({selectedSubject.code}) — CBT Mock Test</h3>
+                    <p className="text-sm opacity-75 max-w-lg mx-auto">
+                      Practice in a real {selectedCollege.short} / MAKAUT Computer-Based Test environment with countdown timer, question palette, and instant explanations.
+                    </p>
+                    <button
+                      onClick={() => startMockTest(`${selectedSubject.code}: ${selectedSubject.name} Mock Test`, selectedSubject.mcqs, 15)}
+                      className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md"
+                    >
+                      Launch Subject Mock Test Now →
+                    </button>
+                  </div>
+                )}
+
+                {/* TAB 5: PYQ TEST SERIES */}
+                {activeTab === "pyq" && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex gap-2">
+                        {selectedSubject.pyqs.map((p) => (
+                          <button
+                            key={p.year}
+                            onClick={() => setPyqYear(p.year)}
+                            className={`px-4 py-2 rounded-xl text-xs font-extrabold ${pyqYear === p.year ? "bg-blue-600 text-white" : "border"}`}
+                          >
+                            {selectedCollege.short} / MAKAUT {p.year} Paper
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() => startMockTest(`${selectedSubject.code} PYQ ${pyqYear} CBT Practice`, selectedSubject.mcqs, 20)}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+                      >
+                        Attempt {pyqYear} PYQ as Timed Test →
+                      </button>
+                    </div>
+
+                    {(() => {
+                      const paper = selectedSubject.pyqs.find((p) => p.year === pyqYear) || selectedSubject.pyqs[0];
+                      return (
+                        <div className={`p-6 rounded-2xl border space-y-5 ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                          <div>
+                            <h4 className="font-extrabold text-sm text-blue-600 uppercase mb-2">Group A — Short Answer Questions (1 Mark Each)</h4>
+                            <ul className="list-disc pl-5 space-y-1 text-sm">
+                              {paper.groupA.map((q, i) => <li key={i}>{q}</li>)}
+                            </ul>
+                          </div>
+                          <div>
+                            <h4 className="font-extrabold text-sm text-amber-600 uppercase mb-2">Group B — Medium Analytical Questions (5 Marks Each)</h4>
+                            <ul className="list-disc pl-5 space-y-1 text-sm">
+                              {paper.groupB.map((q, i) => <li key={i}>{q}</li>)}
+                            </ul>
+                          </div>
+                          <div>
+                            <h4 className="font-extrabold text-sm text-rose-600 uppercase mb-2">Group C — Long Descriptive / Numerical Questions (15 Marks Each)</h4>
+                            <ul className="list-disc pl-5 space-y-1 text-sm">
+                              {paper.groupC.map((q, i) => <li key={i}>{q}</li>)}
+                            </ul>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+
+                {/* TAB 6: QUICK REVISION CHEAT SHEET */}
+                {activeTab === "cheatsheet" && (
+                  <div className="space-y-5">
+                    <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-extrabold uppercase tracking-wider">⚡ One-Night Before Exam Capsule</div>
+                        <h3 className="text-xl font-extrabold">{selectedSubject.name} — Quick Revision Cheat Sheet</h3>
+                      </div>
+                      <button onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-white text-slate-900 font-extrabold text-xs">
+                        🖨️ Print / Save PDF
+                      </button>
+                    </div>
+
+                    <div className={`p-5 rounded-2xl border ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                      <h4 className="font-extrabold text-base mb-3">1. Must-Memorize Formulas & Core Rules</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {selectedSubject.cheatSheet.formulas.map((f, i) => {
+                          const rKey = `${selectedSubject.code}-f-${i}`;
+                          const rev = !!revisedFormulas[rKey];
+                          return (
+                            <div key={i} className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 ${rev ? "border-emerald-500 bg-emerald-500/10" : "border-slate-200 dark:border-slate-800"}`}>
+                              <code className="text-xs font-bold">{f}</code>
+                              <button
+                                onClick={() => setRevisedFormulas((p) => ({ ...p, [rKey]: !p[rKey] }))}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${rev ? "bg-emerald-600 text-white" : "border"}`}
+                              >
+                                {rev ? "Revised ✓" : "Mark Revised"}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className={`p-5 rounded-2xl border ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+                      <h4 className="font-extrabold text-base mb-3">2. Most Repeated Questions (5M & 15M)</h4>
+                      <div className="space-y-3">
+                        {selectedSubject.cheatSheet.repeated.map((item, i) => (
+                          <div key={i} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                            <p className="font-semibold text-sm flex-1">{i + 1}. {item.q}</p>
+                            <div className="flex items-center gap-2">
+                              <span className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-extrabold">{item.marks}</span>
+                              <span className="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-600 text-xs font-bold">{item.freq}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+
+          {/* FOOTER WITH MAKAUT EMBLEM & VIVEK KUMAR BARNWAL LINKEDIN */}
+          <footer className={`mt-14 border-t py-8 px-4 ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <MakautCrest className="w-8 h-8" />
+                <div>
+                  <div className="font-extrabold text-sm">MAKAUT & NiT PrepHub • CSE (Data Science) & All B.Tech Branches</div>
+                  <div className="text-xs opacity-70">NiT Agarpara • JISCE • GNIT • HITK • TMSL • IEM • AOT • Central MAKAUT</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold opacity-80">Made by <strong className="text-blue-600">Vivek Kumar Barnwal</strong></span>
+                <a
+                  href="https://www.linkedin.com/in/vivek-kumar-451a4a428?utm_source=share_via&utm_content=profile&utm_medium=member_android"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#0A66C2] text-white text-xs font-bold hover:opacity-90 transition"
+                >
+                  LinkedIn Profile ↗
+                </a>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
